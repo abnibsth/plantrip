@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+/* Design tokens. The only place hex values are allowed to appear.
+   Source: docs/DESIGN.md sections 2-5. */
+@theme {
+  /* --- Colours (docs/DESIGN.md section 2) --------------------------------
+     Every pair used in the UI is verified against WCAG AA (4.5:1):
+       tinta on kabut 14.69   tinta on awan   16.38   batu on kabut  5.75
+       tinta on fajar  7.05   tinta/matahari 10.65   awan on rimba 10.67
+       awan on laut    5.58   awan on daun    4.94   awan on bahaya 6.00
+       laut on kabut   5.00   bahaya/kabut    5.38   kabut on malam 15.07
+     White on fajar is only 2.32, so fajar always carries tinta text. */
+  --color-malam: #0b2027;
+  --color-rimba: #14463b;
+  --color-daun: #3e7d4f;
+  --color-laut: #0f7285;
+  --color-fajar: #ff8a5b;
+  --color-matahari: #ffc857;
+  --color-kabut: #eef4f0;
+  --color-awan: #ffffff;
+  --color-tinta: #10231f;
+  --color-batu: #4f635d;
+  --color-bahaya: #b3372b;
+
+  /* --- Sky, section 6 ----------------------------------------------------
+     The landing page background moves through one day. Each section blends
+     from the previous stop to the next, so the whole page is one gradient.
+
+     scripts/check-langit.mjs samples every text colour across every blend and
+     fails below AA 4.5. Two findings are baked into these values: the
+     afternoon stop stays light, because batu over a full fajar sky is 2.76;
+     and the dusk-to-night strip carries no text at all, because nothing is
+     readable across the whole of it. */
+  /* The hero's own sky, 05.12, from night at the top to sunrise at the
+     horizon. Separate from the page sky below: this one is five stops inside
+     one screen, not a blend between two sections. */
+  --color-subuh-atas: #1b3a4b;
+  --color-subuh-tengah: #3e6277;
+  --color-subuh-bawah: #c9765a;
+
+  /* The illustrated map's paper, lighter than kabut so the awan cards over it
+     still read as cards. */
+  --color-peta: #e7f0ec;
+
+  --color-langit-fajar: #ffe9dc;
+  --color-langit-pagi: #eef4f0;
+  --color-langit-siang: #d8eaf0;
+  --color-langit-sore: #ede4da;
+  --color-langit-senja: #ff8a5b;
+  --color-langit-malam: #0b2027;
+
+  /* --- Typography (section 3) ------------------------------------------- */
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --text-hero: clamp(4.5rem, 17vw, 16rem);
+  --text-hero--line-height: 0.85;
+  --text-hero--letter-spacing: -0.03em;
+
+  --text-h1: clamp(2.25rem, 5vw, 4rem);
+  --text-h1--line-height: 1.05;
+  --text-h1--letter-spacing: -0.02em;
+
+  --text-h2: clamp(1.75rem, 3.5vw, 2.75rem);
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.01em;
+
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.3;
+
+  /* Nothing below 14px, so these are the only two body sizes. */
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+
+  /* --- Shape (section 4) -------------------------------------------------
+     The spacing scale in DESIGN.md (4 8 12 16 24 32 48 64 96 128) is already
+     Tailwind's default 4px scale, so it is not redefined here. */
+  --radius-input: 8px;
+  --radius-button: 12px;
+  --radius-card: 20px;
+
+  /* --- Motion (section 5) ------------------------------------------------ */
+  --ease-masuk: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-toast-in: toast-in 200ms var(--ease-masuk);
+  --animate-dialog-in: dialog-in 200ms var(--ease-masuk);
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
+@layer base {
+  /* The app background is kabut with awan cards (section 8). */
+  body {
+    background-color: var(--color-kabut);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  /* One visible focus style everywhere, in laut (section 2). Only :focus-visible,
+     so a mouse click does not leave a ring behind. */
+  :focus-visible {
+    outline: 2px solid var(--color-laut);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Section 5: when reduced motion is on, show the end state instead. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* The landing page's scroll-linked effects are all driven by three custom
+       properties, so pinning them here switches every one of them off at once.
+       This is deliberately CSS and not a hook: useReducedMotion reports null
+       on the first render, and both of this page's reduced-motion bugs came
+       from code that acted on that null. A media query is never stale.
+
+       --maju 0 holds the parallax at its start, which is where the hero is
+       composed. --tampil and --gambar go to 1, the opposite end, because for a
+       reveal and for a drawn line the finished state is what the reader is
+       owed.
+
+       On `*` rather than `:root`, and !important, because the hooks write
+       these onto an element's inline style. Inheritance from :root would lose
+       to that; an important author declaration beats it. */
+    *,
+    *::before,
+    *::after {
+      --maju: 0 !important;
+      --tampil: 1 !important;
+      --gambar: 1 !important;
+    }
+  }
+}
+
+@utility hero-geom {
+  /* Hero layer geometry, all in multiples of the giant name's own font size,
+     so the ridge crops the same share of the letters at every width.
+     scripts/check-hero.mjs measures the result and fails over 20%.
+
+     Phones need their own numbers, not the same ones: --text-hero bottoms out
+     at 4.5rem there while the viewport is still tall, so reusing the desktop
+     multiples left the name sitting underneath the place picker. */
+  --nama-bawah: calc(2.39 * var(--text-hero));
+  --punggung-naik: calc(0.49 * var(--text-hero));
+  --rumput: calc(1 * var(--text-hero));
+
+  @media (width >= 40rem) {
+    /* The floor matters. Between roughly 700px and 1200px --text-hero is
+       small enough that a pure multiple put the name underneath the place
+       picker, whose height is in fixed pixels and does not shrink with it.
+       7rem clears the picker; the multiple takes over on wide screens. */
+    --nama-bawah: max(7rem, calc(0.55 * var(--text-hero)));
+    --punggung-naik: calc(0.28 * var(--text-hero));
+    --rumput: calc(0.42 * var(--text-hero));
+  }
+
+  /* The ridge is always defined relative to the name, never independently,
+     so the crop cannot drift apart from it. */
+  --punggung: calc(var(--nama-bawah) + var(--punggung-naik));
+}
+
+/* --- Scroll-linked motion on the landing page -------------------------------
+   Two custom properties carry every scroll effect on this page:
+
+     --maju    0..1, how far the hero or the route map has scrolled. Written
+               each frame by use-progres-gulir.ts.
+     --tampil  0 or 1, whether a reveal has been triggered. Written once by
+               use-terlihat.ts via the `tampil` class.
+
+   Both are pinned by the prefers-reduced-motion block above, which is what
+   makes "no motion" a property of the stylesheet rather than of a hook.
+
+   They are registered with @property so they interpolate as numbers. Without
+   it a browser treats a custom property as an unanimatable string, and the
+   reveal below would snap instead of fading. */
+
+@property --maju {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --tampil {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* How much of the route stroke is drawn, 0..1. Separate from --maju because
+   the two pin to opposite ends under reduced motion: the parallax belongs at
+   its start, the route at its finish. */
+@property --gambar {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* A parallax layer. Set `--geser` inline to how far it travels across the
+   whole hero, as a share of its own height: positive drifts down, negative
+   drifts up. Section 5 allows transform and opacity only; this is a transform.
+
+   --geser is a plain inline property rather than a `lapis-[18%]` style
+   functional utility because the five values are per-element data, not a
+   scale, and a utility would have to be told the unit twice. */
+@utility lapis {
+  will-change: transform;
+  transform: translate3d(0, calc(var(--maju) * var(--geser, 0%)), 0);
+}
+
+/* Fades the hero's text out as the mountains take over. */
+@utility pudar-gulir {
+  /* /0.6 so it is gone by the time the hero is 60% scrolled, not at the end. */
+  opacity: calc(1 - var(--maju) / 0.6);
+}
+
+/* A reveal: hidden until `tampil` is added, then it rises into place.
+   The delay is per element, set inline as --tunda, so a list can stagger. */
+@utility muncul {
+  opacity: var(--tampil);
+  transform: translate3d(0, calc((1 - var(--tampil)) * 12px), 0);
+  transition:
+    opacity 400ms var(--ease-masuk) var(--tunda, 0ms),
+    transform 400ms var(--ease-masuk) var(--tunda, 0ms);
+}
+
+@utility tampil {
+  --tampil: 1;
+}
+
+@utility tabular {
+  /* Section 3: money always lines up in columns. */
+  font-variant-numeric: tabular-nums;
+}
+
+@utility prosa {
+  /* Section 3: paragraphs cap at roughly 60 characters. */
+  max-inline-size: 60ch;
+}

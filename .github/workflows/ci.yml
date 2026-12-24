@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to the same branch cancels the run already in flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Go tool versions are pinned by the `tool` directives in backend/go.mod, so
+  # CI runs exactly the generators a developer runs locally.
+  GO_VERSION_FILE: backend/go.mod
+  # Matches the @types/node major in frontend/package.json, so a typecheck
+  # that passes here passes locally too.
+  NODE_VERSION: 26
+
+jobs:
+  api:
+    name: API (Go)
+    runs-on: ubuntu-latest
+
+    services:
+      # ARCHITECTURE.md section 11: tests run against a real PostgreSQL, not a
+      # mock. Port 5432 here because nothing else is competing inside the job.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: plantrip
+          POSTGRES_PASSWORD: plantrip
+          POSTGRES_DB: plantrip
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U plantrip -d plantrip"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://plantrip:plantrip@localhost:5432/plantrip?sslmode=disable
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: ${{ env.GO_VERSION_FILE }}
+          cache-dependency-path: backend/go.sum
+
+      - name: Check formatting
+        working-directory: backend
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files are not gofmt'ed:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      # golangci-lint is a pinned `tool` in backend/go.mod, so CI lints with
+      # the exact version a developer runs locally. No separate action, no
+      # "works on my machine" version drift.
+      - name: Lint
+        run: make lint-api
+
+      - name: Apply migrations
+        run: make migrate
+
+      - name: Roll migrations back and forward again
+        # Catches a Down block that does not undo its Up.
+        run: |
+          make migrate-down
+          make migrate
+
+      - name: Test
+        working-directory: backend
+        run: go test -race ./...
+
+      - name: Build
+        working-directory: backend
+        run: go build ./...
+
+  web:
+    name: Web (Next.js)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Test
+        working-directory: frontend
+        run: npm test
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+      # The budgets in docs/DESIGN.md sections 5 and 6 are only real if
+      # something measures them. These three run a real browser against the
+      # production server, so they catch what lint and unit tests cannot: a
+      # dependency that quietly puts the page back over 180 KB, a ridge that
+      # crops too much of the giant name at one width, or an animation that
+      # keeps running for a reader who asked for less motion.
+      - name: Install browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      # One step, because a server backgrounded in an earlier step is not
+      # guaranteed to still be running in a later one.
+      - name: Check budgets and motion
+        working-directory: frontend
+        env:
+          # Ubuntu's runner has no Edge; scripts/*.mjs default to it because
+          # that is what is installed on the dev machine.
+          PLAYWRIGHT_CHANNEL: chromium
+        run: |
+          set -euo pipefail
+          npm start &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+
+          # curl in a loop rather than a wait-on dependency: one fewer package
+          # for three lines of shell. -f so an error page does not count.
+          up=
+          for _ in $(seq 60); do
+            if curl -sf http://localhost:3000/ >/dev/null; then up=1; break; fi
+            sleep 1
+          done
+          [ -n "$up" ] || { echo "server did not come up within 60s" >&2; exit 1; }
+
+          node scripts/check-performa.mjs http://localhost:3000/
+          node scripts/check-hero.mjs http://localhost:3000/
+          node scripts/check-gerak.mjs http://localhost:3000/
+          node scripts/check-langit.mjs
+
+  generated:
+    name: Generated code is up to date
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: ${{ env.GO_VERSION_FILE }}
+          cache-dependency-path: backend/go.sum
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      # ARCHITECTURE.md section 4: regenerate everything, then fail if the
+      # working tree moved. Catches a handler written without updating
+      # openapi.yaml, or generated files edited by hand.
+      - name: Regenerate and diff
+        run: make gen-check

@@ -1,0 +1,13 @@
+# Keep line endings identical on Windows, macOS, Linux, and CI.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+
+# Generated files: collapse in diffs and exclude from language stats.
+package-lock.json linguist-generated=true -diff
+backend/internal/store/** linguist-generated=true -diff

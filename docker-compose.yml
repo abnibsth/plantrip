@@ -1,0 +1,26 @@
+name: plantrip
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: plantrip-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: plantrip
+      POSTGRES_PASSWORD: plantrip
+      POSTGRES_DB: plantrip
+    ports:
+      # Host 5434: 5432 and 5433 are already taken by other local Postgres
+      # instances on this machine. Inside the Docker network it stays 5432.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - plantrip-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plantrip -d plantrip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  plantrip-db-data:

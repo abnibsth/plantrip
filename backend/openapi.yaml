@@ -1,0 +1,293 @@
+openapi: 3.0.3
+
+info:
+  title: PlanTrip API
+  version: 0.1.0
+  description: |
+    Sumber kebenaran untuk bentuk request dan response PlanTrip.
+    Ubah file ini dulu, jalankan `make gen`, baru tulis kodenya.
+
+    Endpoint ditambahkan bertahap mengikuti docs/TASKS.md.
+
+servers:
+  - url: /api/v1
+    description: Relative so the browser keeps web and API on one origin.
+
+tags:
+  - name: system
+    description: Health and diagnostics.
+  - name: auth
+    description: Google sign-in, session, and the current user.
+
+paths:
+  /auth/google/start:
+    get:
+      tags: [auth]
+      summary: Mulai login Google
+      description: |
+        Mengarahkan browser ke halaman izin Google (authorization code + PKCE).
+        `state` dan code verifier dititipkan di cookie pendek, bukan di server,
+        supaya login tidak butuh penyimpanan sementara.
+      operationId: startGoogleLogin
+      security: []
+      parameters:
+        - name: next
+          in: query
+          required: false
+          description: |
+            Tujuan setelah login. Hanya path internal, harus diawali satu `/`.
+            Nilai lain diabaikan diam-diam supaya tidak jadi open redirect.
+          schema:
+            type: string
+            example: /trips
+      responses:
+        "302":
+          description: Diarahkan ke halaman izin Google
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+        "503":
+          $ref: "#/components/responses/NotConfigured"
+
+  /auth/google/callback:
+    get:
+      tags: [auth]
+      summary: Selesaikan login Google
+      description: |
+        Dipanggil Google, bukan oleh frontend. Selalu membalas 302 ke halaman
+        web: ke `next` kalau berhasil, ke `/masuk?gagal=...` kalau tidak.
+        Kegagalan tidak dibalas JSON karena yang membuka alamat ini adalah
+        browser yang sedang berpindah halaman.
+      operationId: finishGoogleLogin
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          description: Diisi Google kalau pengguna menolak izin.
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Diarahkan kembali ke web
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+
+  /auth/dev/login:
+    post:
+      tags: [auth]
+      summary: Login pengguna contoh (hanya pengembangan)
+      description: |
+        Hanya hidup saat `DEV_LOGIN=true`. Di luar itu membalas 404, seolah
+        alamat ini tidak ada. Server menolak menyala kalau opsi ini aktif saat
+        `APP_ENV=production`, jadi tidak ada jalan masuk diam-diam di produksi.
+
+        Email boleh diisi untuk berpura-pura jadi beberapa orang berbeda saat
+        menguji trip beranggota banyak.
+      operationId: devLogin
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevLoginRequest"
+      responses:
+        "200":
+          description: Berhasil masuk
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Keluar
+      description: Menghapus session di database dan mengosongkan cookie.
+      operationId: logout
+      security: []
+      responses:
+        "204":
+          description: Sudah keluar
+
+  /me:
+    get:
+      tags: [auth]
+      summary: Pengguna yang sedang login
+      operationId: getMe
+      responses:
+        "200":
+          description: Pengguna saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+
+  /health:
+    get:
+      tags: [system]
+      summary: Cek apakah API hidup
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: API hidup
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: plantrip_session
+      description: |
+        Session cookie issued after Google sign-in. HttpOnly, SameSite=Lax,
+        Secure in production. See docs/ARCHITECTURE.md section 5.
+
+  schemas:
+    User:
+      type: object
+      required: [id, email, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+          description: URL foto profil dari Google, kalau ada.
+
+    DevLoginRequest:
+      type: object
+      properties:
+        email:
+          # Sengaja tanpa `format: email`. Format itu membuat decoder hasil
+          # generate menolak sendiri dengan 400 "JSON rusak", padahal email
+          # yang salah ketik bukan JSON rusak. Servernya yang memeriksa,
+          # supaya jawabannya 422 dengan pesan di `fields.email`, sesuai
+          # tabel error di docs/API.md.
+          type: string
+          description: Default ke pengguna contoh kalau dikosongkan.
+        name:
+          type: string
+          maxLength: 80
+
+    Health:
+      type: object
+      required: [status, env]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        env:
+          type: string
+          enum: [development, staging, production]
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              $ref: "#/components/schemas/ErrorCode"
+            message:
+              type: string
+              description: Pesan siap tampil, berbahasa Indonesia.
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+              description: Rincian per kolom, diisi saat validation_failed.
+            current:
+              type: object
+              additionalProperties: true
+              description: Data terbaru, diisi saat version_conflict.
+
+    ErrorCode:
+      type: string
+      enum:
+        - bad_request
+        - unauthenticated
+        - forbidden
+        - not_found
+        - method_not_allowed
+        - version_conflict
+        - poll_closed
+        - file_too_large
+        - validation_failed
+        - rate_limited
+        - not_configured
+
+  responses:
+    BadRequest:
+      description: JSON rusak
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthenticated:
+      description: Belum login atau session habis
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Anggota, tapi perannya tidak cukup
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Tidak ada, atau bukan anggota trip
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationFailed:
+      description: Isian tidak valid, rincian ada di fields
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotConfigured:
+      description: Fitur ini belum dipasang di server
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+security:
+  - sessionCookie: []

@@ -1,0 +1,17 @@
+# Generates the Go server interface and models from openapi.yaml.
+# Do not edit the output. Change openapi.yaml and run `make gen`.
+package: apigen
+output: internal/httpapi/apigen/apigen.gen.go
+
+output-options:
+  # Keep the generated file free of unused helpers so the diff check in CI
+  # only moves when the contract actually changes.
+  skip-prune: false
+  # snake_case JSON fields, per docs/API.md.
+  nullable-type: true
+
+generate:
+  models: true
+  chi-server: true
+  strict-server: true
+  embedded-spec: true

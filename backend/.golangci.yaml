@@ -1,0 +1,45 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - nilerr
+    - revive
+    - unconvert
+    - wastedassign
+
+  exclusions:
+    rules:
+      # Tests may shadow, hardcode credentials, and skip some error checks.
+      - path: _test\.go$
+        linters:
+          - gosec
+          - errcheck
+
+      # G124 wants Secure: true written as a literal. Ours comes from the
+      # deployment, because over plain HTTP -- how the app runs locally -- a
+      # Secure cookie is never stored at all, so hard-coding it would break
+      # development sign-in rather than harden production. Every cookie in the
+      # app is built by one function, auth.newCookie, which is where the real
+      # guarantee lives and where to look if this ever needs revisiting.
+      - path: internal/auth/cookie\.go$
+        linters:
+          - gosec
+        text: G124
+
+      # G101 reads any name containing "token" next to a string literal as a
+      # leaked credential. These are Google's public endpoint URLs, published
+      # in Google's own documentation.
+      - path: internal/auth/google\.go$
+        linters:
+          - gosec
+        text: G101
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
