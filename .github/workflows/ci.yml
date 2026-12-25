@@ -108,9 +108,10 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      # Generates LayoutProps and PageProps first: a fresh checkout has no .next.
       - name: Typecheck
         working-directory: frontend
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Test
         working-directory: frontend

@@ -130,4 +130,4 @@ lint-api:
 .PHONY: lint-web
 lint-web:
 	cd $(FRONTEND) && npm run lint
-	cd $(FRONTEND) && npx tsc --noEmit
+	cd $(FRONTEND) && npm run typecheck
