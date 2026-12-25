@@ -69,6 +69,8 @@ Kolom **Peran** adalah peran minimal.
 | POST | `/trips/{tripId}/transfer` | owner | Pindahkan kepemilikan |
 | DELETE | `/trips/{tripId}/members/{userId}` | owner atau diri sendiri | Keluarkan atau keluar |
 
+`cover_url` hanya menerima foto bawaan (`/foto/….jpg`). URL luar ditolak, supaya satu anggota tidak bisa membuat browser anggota lain memanggil server pilihannya.
+
 ### Tempat dan itinerary
 
 | Method | Path | Peran | Fungsi |
@@ -79,6 +81,8 @@ Kolom **Peran** adalah peran minimal.
 | GET, POST | `/trips/{tripId}/itinerary` | viewer, editor | Daftar, tambah |
 | PATCH, DELETE | `/trips/{tripId}/itinerary/{itemId}` | editor | Ubah, hapus |
 | POST | `/trips/{tripId}/itinerary/{itemId}/move` | editor | Pindah urutan atau hari |
+
+Item baru yang punya jam disisipkan sesuai jamnya, dan item tanpa jam masuk paling akhir. Mengubah hari atau jam lewat PATCH menempatkan ulang item dengan aturan yang sama; mengubah isian lain tidak menggeser urutan.
 
 Pindah urutan:
 

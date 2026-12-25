@@ -34,6 +34,18 @@ export function formatTanggal(value: string | Date): string {
   return TANGGAL.format(date);
 }
 
+const RENTANG = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Two `YYYY-MM-DD` dates become `14–16 Mar 2026`. */
+export function formatRentang(start: string, end: string): string {
+  return RENTANG.formatRange(new Date(`${start}T00:00:00Z`), new Date(`${end}T00:00:00Z`));
+}
+
 /** Indonesian time zone labels, keyed by the IANA names the trips table allows. */
 const ZONE_LABEL: Record<string, string> = {
   "Asia/Jakarta": "WIB",

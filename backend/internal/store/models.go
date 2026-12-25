@@ -8,11 +8,78 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ItineraryItem struct {
+	ID            pgtype.UUID        `json:"id"`
+	TripID        pgtype.UUID        `json:"trip_id"`
+	PlaceID       pgtype.UUID        `json:"place_id"`
+	Day           pgtype.Date        `json:"day"`
+	Position      int32              `json:"position"`
+	Title         string             `json:"title"`
+	StartTime     pgtype.Time        `json:"start_time"`
+	EndTime       pgtype.Time        `json:"end_time"`
+	Note          string             `json:"note"`
+	Category      string             `json:"category"`
+	EstimatedCost int64              `json:"estimated_cost"`
+	CreatedBy     pgtype.UUID        `json:"created_by"`
+	Version       int32              `json:"version"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
+type Place struct {
+	ID         pgtype.UUID        `json:"id"`
+	TripID     pgtype.UUID        `json:"trip_id"`
+	Name       string             `json:"name"`
+	Address    *string            `json:"address"`
+	Lat        float64            `json:"lat"`
+	Lng        float64            `json:"lng"`
+	Provider   *string            `json:"provider"`
+	ProviderID *string            `json:"provider_id"`
+	Note       string             `json:"note"`
+	CreatedBy  pgtype.UUID        `json:"created_by"`
+	Version    int32              `json:"version"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+}
+
 type Session struct {
 	TokenHash []byte             `json:"token_hash"`
 	UserID    pgtype.UUID        `json:"user_id"`
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type Trip struct {
+	ID           pgtype.UUID        `json:"id"`
+	Name         string             `json:"name"`
+	Destination  string             `json:"destination"`
+	StartDate    pgtype.Date        `json:"start_date"`
+	EndDate      pgtype.Date        `json:"end_date"`
+	Timezone     string             `json:"timezone"`
+	CoverUrl     *string            `json:"cover_url"`
+	BudgetTarget *int64             `json:"budget_target"`
+	Version      int32              `json:"version"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TripInvite struct {
+	ID        pgtype.UUID        `json:"id"`
+	TripID    pgtype.UUID        `json:"trip_id"`
+	TokenHash []byte             `json:"token_hash"`
+	Role      string             `json:"role"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt pgtype.Timestamptz `json:"revoked_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type TripMember struct {
+	TripID   pgtype.UUID        `json:"trip_id"`
+	UserID   pgtype.UUID        `json:"user_id"`
+	Role     string             `json:"role"`
+	JoinedAt pgtype.Timestamptz `json:"joined_at"`
+	LeftAt   pgtype.Timestamptz `json:"left_at"`
 }
 
 type User struct {

@@ -1,8 +1,14 @@
-import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import { Suspense, type ReactNode } from "react";
 
 import { ToastProvider } from "@/components/ui";
 import { AppHeader } from "@/features/session/app-header";
-import { SessionProvider } from "@/features/session/session";
+import { Memuat, SessionProvider } from "@/features/session/session";
+
+// Trips are private (docs/PRD.md section 6).
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * The shell every signed-in page sits in. SessionProvider resolves /me once
@@ -20,10 +26,14 @@ import { SessionProvider } from "@/features/session/session";
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <ToastProvider>
-      <SessionProvider>
-        <AppHeader />
-        {children}
-      </SessionProvider>
+      {/* SessionProvider reads the pathname, which on /trips/[tripId] is only
+          known once there is a request. */}
+      <Suspense fallback={<Memuat />}>
+        <SessionProvider>
+          <AppHeader />
+          {children}
+        </SessionProvider>
+      </Suspense>
     </ToastProvider>
   );
 }

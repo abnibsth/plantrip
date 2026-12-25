@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 
 import { buttonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { usePernahMasuk } from "@/lib/tanda-masuk";
 
 import { nav } from "./content";
+import { TombolMulai } from "./tombol-mulai";
 
 /**
  * Transparent over the hero, solid kabut once the page has scrolled
@@ -15,6 +17,7 @@ import { nav } from "./content";
  */
 export function SiteHeader() {
   const [padat, setPadat] = useState(false);
+  const masuk = usePernahMasuk();
 
   useEffect(() => {
     // A sentinel plus IntersectionObserver instead of a scroll listener: the
@@ -49,7 +52,7 @@ export function SiteHeader() {
         padat ? "bg-kabut shadow-[0_1px_0_rgb(16_35_31_/_0.08)]" : "bg-transparent",
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-4 sm:px-6 lg:max-w-[82rem] lg:px-20">
         <a
           href="#"
           className={cn(
@@ -85,7 +88,8 @@ export function SiteHeader() {
           <a
             href="/masuk"
             className={cn(
-              "hidden min-h-11 items-center rounded-button px-4 text-base font-semibold transition-colors duration-200 sm:inline-flex",
+              "hidden min-h-11 items-center rounded-button px-4 text-base font-semibold transition-colors duration-200",
+              !masuk && "sm:inline-flex",
               padat ? "text-rimba hover:bg-tinta/5" : "text-awan hover:bg-awan/10",
             )}
           >
@@ -93,9 +97,7 @@ export function SiteHeader() {
           </a>
           {/* Both end up at sign-in: there is nothing to start without an
               account, so "Mulai" is the same door with a louder label. */}
-          <a href="/masuk" className={buttonClass({ variant: "utama" })}>
-            {nav.mulai}
-          </a>
+          <TombolMulai label={nav.mulai} className={buttonClass({ variant: "utama" })} />
         </div>
       </div>
     </header>

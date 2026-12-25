@@ -1,6 +1,7 @@
 import { Hero } from "@/features/landing/hero";
 import {
   BagiBiaya,
+  JelajahAlam,
   Penutup,
   PilihTempat,
   PitaMalam,
@@ -25,8 +26,16 @@ export default function LandingPage() {
     <>
       <SiteHeader />
       <Timeline />
+      {/* How far the day has come: a trail along the top, walked by scrolling. */}
+      <div aria-hidden="true" className="jejak">
+        <div />
+        <svg viewBox="0 0 24 24" preserveAspectRatio="xMinYMid meet">
+          <path d="m2 21 21-9L2 3v7l12 2-12 2z" />
+        </svg>
+      </div>
       <main>
         <Hero />
+        <JelajahAlam />
         <PilihTempat />
         <SusunRute />
         <BagiBiaya />

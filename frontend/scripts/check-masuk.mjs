@@ -85,7 +85,7 @@ try {
       .first()
       .getAttribute("href");
     periksa(
-      hrefJahat === "/api/v1/auth/google/start?next=%2Ftrips",
+      hrefJahat === "/api/v1/auth/google/start?next=%2Fberanda",
       `tujuan ke luar situs diabaikan (dapat ${hrefJahat})`,
     );
 
@@ -118,21 +118,17 @@ try {
     periksa((await panel.count()) > 0, "panel login pengembangan ada di build dev");
 
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
-    await page.waitForURL(/\/trips/, { timeout: 15_000 });
+    await page.waitForURL(/\/beranda/, { timeout: 15_000 });
 
     // The URL changes before SessionProvider has an answer from /me, so the
     // page is still showing "Memuat…" at this point. Wait for the heading
     // itself rather than for the address bar.
-    const judul = page.getByRole("heading", { name: "Trip saya" });
+    const judul = page.getByRole("heading", { name: /^Selamat/ });
     await judul.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
-    periksa(await judul.isVisible(), "login pengembangan mendarat di /trips");
+    periksa(await judul.isVisible(), "login pengembangan mendarat di /beranda");
     periksa(
       await page.getByText("Budi Santoso").first().isVisible(),
       "nama pengguna contoh tampil di header",
-    );
-    periksa(
-      await page.getByText("Belum ada trip").isVisible(),
-      "keadaan kosong tampil di /trips",
     );
 
     const cookies = await context.cookies();

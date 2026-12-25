@@ -1,43 +1,46 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 import { hero, tempatHero, type TempatHero } from "./content";
-import { MistLayer, MountainLayer, type SceneId } from "./mountains";
+import { Burung, Kabut } from "./hero-hidup";
+import { miringkan, tegakkan } from "./miring";
+import { GarisPunggung, maskPunggung } from "./mountains";
 import { majuHero, useProgresGulir } from "./use-progres-gulir";
+import { TombolMulai } from "./tombol-mulai";
 
 /**
- * Hero, layered back to front exactly as docs/DESIGN.md section 6 lists:
+ * Hero, layered back to front as docs/DESIGN.md section 6 lists:
  *
- *   1 dawn sky            4 near ridge, crops the bottom of the letters
- *   2 far mountains+mist  5 grass and trees in front
- *   3 giant place name    6 text and buttons
+ *   1 the photograph      3 giant place name
+ *   2 scrim behind text   4 the same photograph again, cut along a ridge line
+ *                         5 text and buttons
  *
- * The giant name sits at z-index 20 and the near ridge at z-index 30, which is
- * what makes the name read as standing behind the mountain rather than on top
- * of it.
+ * Layer 4 is what makes the name stand *in* the landscape: the front copy
+ * lines up with the back one pixel for pixel, so the letters sink into the
+ * real hillside and there is no drawn shape in front of the picture.
  *
- * The three numbers below live in globals.css under `hero-geom`, as multiples
- * of --text-hero, the name's own font size, rather than as percentages of the
- * viewport. That is what keeps the crop at the same share of the letter height
- * on a phone and on a desktop: anchoring either one to vh would make the
- * overlap drift with the window and blow section 6's 20% cap at some sizes.
+ * The numbers below live in globals.css under `hero-geom`, as multiples of
+ * --text-hero, the name's own font size, rather than as percentages of the
+ * viewport. That keeps the crop at the same share of the letter height on a
+ * phone and on a desktop.
  *
  *   --nama-bawah  name's bottom edge, above the hero's bottom
- *   --punggung    near ridge height, so its box top clears the baseline
- *   --rumput      foreground band height
+ *   --punggung    ridge height, so its box top clears the baseline
  *
  * They are not guesses: scripts/check-hero.mjs measures the real crop against
  * the real font metrics at five widths and fails over 20%.
  */
 const NAMA_BAWAH = "var(--nama-bawah)";
 const PUNGGUNG = "var(--punggung)";
-const RUMPUT = "var(--rumput)";
+
+/** Both photo layers must travel together or the seam between them shows. */
+const GESER_FOTO = "18%";
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
@@ -72,87 +75,43 @@ export function Hero() {
     <section
       ref={ref}
       aria-labelledby="hero-judul"
-      className="hero-geom relative isolate flex h-[100svh] min-h-[600px] flex-col overflow-hidden bg-malam"
+      onPointerMove={miringkan}
+      onPointerLeave={tegakkan}
+      className={cn(
+        "hero-geom relative isolate flex h-[100svh] min-h-[600px] flex-col overflow-hidden bg-malam",
+        tempat.barisHp.length > 1 && "nama-panjang",
+      )}
     >
-      {/* 1 - the place itself. One photograph stands in for what section 6
-          lists as two layers, the sky and the far mountains, because that is
-          what a photograph of a place already contains.
-
-          All three are in the markup at once and cross-faded with opacity, not
-          swapped: a swap would decode the new file on click and flash the
-          background. The two that are not showing have no `priority`, so they
-          arrive after the page is loaded, which is what section 6 asks for.
-
-          --geser is how far the layer travels over the whole hero, as a share
-          of its own height. Back layers travel least; that reads as depth. */}
+      {/* 1 - the place itself. All three are cross-faded with opacity rather
+          than swapped, because a swap would decode the new file on click and
+          flash the background. */}
       <div
         aria-hidden="true"
         data-hero-lapis=""
-        style={{ "--geser": "18%" } as React.CSSProperties}
-        className="lapis absolute inset-0 -z-10 bg-malam"
+        style={{ "--geser": GESER_FOTO } as React.CSSProperties}
+        className="lapis absolute inset-0 -z-10"
       >
-        {tempatHero.map((pilihan, i) => {
-          const tampil = pilihan.id === tempat.id;
-          // Before the load event, only what is on screen. Clicking another
-          // place before then still works: it becomes the shown one and
-          // mounts straight away.
-          if (!tampil && !sisanya) return null;
-          return (
-          <Image
-            key={pilihan.id}
-            src={pilihan.foto}
-            alt=""
-            fill
-            // One photo always covers the whole viewport, so there is no width
-            // at which a smaller source would do.
-            sizes="100vw"
-            priority={i === 0}
-            quality={72}
-            className={cn(
-              "object-cover transition-opacity duration-500 ease-[var(--ease-masuk)]",
-              tampil ? "opacity-100" : "opacity-0",
-            )}
-          />
-          );
-        })}
+        <FotoHero aktif={tempat.id} sisanya={sisanya} utama />
       </div>
 
-      {/* 2 - the scrim, and the mist over it.
-          The photographs run from a dark blue sea to a near-white morning sky,
-          and awan text has to hold 4.5:1 over all of them. The tea plantation
-          is what sets these numbers: its sky is bright enough that the scrim
-          has to reach about 76% opacity where the paragraph sits, and anything
-          gentler fails. So it is concentrated instead of spread: the top third
-          carries almost all of it and the gradient is gone by 58%, leaving the
-          half of the frame with the giant name and the ridge in it untouched.
-
-          The second, angled gradient only adds to the left, where the text is,
-          so the top right corner of the picture keeps more of its light.
-
-          scripts/check-hero.mjs samples the rendered pixels behind the text
-          for each of the three photos and fails below AA, so these are
-          measured numbers rather than a judgement by eye. */}
+      {/* 2 - the scrim, multiplied over the photo. Multiplying can only darken,
+          so where this is at full strength nothing behind the text is lighter
+          than langit-hero itself, whatever the photograph does. It is gone by
+          62%, which leaves the lower half of the picture untouched.
+          scripts/check-hero.mjs samples the rendered pixels for all three. */}
+      {/* First the hue alone: blue multiplied over a yellow sunrise is green. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--color-malam)_88%,transparent)_0%,color-mix(in_oklab,var(--color-malam)_76%,transparent)_34%,color-mix(in_oklab,var(--color-malam)_24%,transparent)_48%,transparent_58%),linear-gradient(100deg,color-mix(in_oklab,var(--color-malam)_30%,transparent)_0%,transparent_62%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,var(--color-langit-hero)_0%,var(--color-langit-hero)_24%,transparent_46%)] opacity-70 mix-blend-color"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,var(--color-langit-hero)_0%,var(--color-langit-hero)_36%,transparent_62%)] mix-blend-multiply"
       />
 
-      {/* Section 6 asks for three layers on a phone rather than six. The three
-          that stay are the photo, the name and the near ridge, because the
-          ridge cropping the letters is the whole idea of the hero; the mist
-          and the grass are depth on top of that and come back from 640px up.
-          Done in CSS, not by rendering a different tree, so the server and the
-          client always agree on the markup. */}
-      <div
-        aria-hidden="true"
-        data-hero-lapis=""
-        style={{ "--geser": "32%" } as React.CSSProperties}
-        className="lapis pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden h-[62%] sm:block"
-      >
-        <MistLayer className="absolute inset-x-0 bottom-0 h-full" />
-      </div>
+      <Burung />
 
-      {/* 3 - the giant place name, behind the near ridge */}
+      {/* 3 - the giant place name, behind the ridge */}
       <div
         aria-hidden="true"
         data-hero-lapis=""
@@ -164,57 +123,63 @@ export function Hero() {
             would get from the positioned wrapper. */}
         <span
           data-hero-nama=""
-          className="text-hero block text-center font-display font-extrabold text-kabut/90 select-none"
+          // Remounted per place, so its letters stand up again.
+          key={tempat.id}
+          className="nama-hero text-hero block text-center font-display font-extrabold whitespace-nowrap text-awan select-none"
         >
           {/* Long names break onto two lines on a phone (section 6). */}
           {tempat.barisHp.map((baris, i) => (
-            <span key={baris} className={cn("block", i > 0 && "-mt-[0.1em]")}>
-              {baris}
+            <span key={baris} className={cn("block sm:inline", i > 0 && "-mt-[0.1em]")}>
+              {i > 0 ? " " : null}
+              {[...baris].map((huruf, j) => (
+                <span key={j} className="huruf" style={{ "--i": i * 4 + j } as React.CSSProperties}>
+                  {huruf}
+                </span>
+              ))}
             </span>
           ))}
         </span>
       </div>
 
-      {/* 4 - near ridge. Its box top clears the name's baseline, so the ridge
-          line crosses the feet of the letters and nothing else. */}
-      <div
-        aria-hidden="true"
-        data-hero-punggung=""
-        data-hero-lapis=""
-        style={{ height: PUNGGUNG, "--geser": "12%" } as React.CSSProperties}
-        className="lapis pointer-events-none absolute inset-x-0 bottom-0 z-30"
-      >
-        <MountainLayer
-          scene={tempat.id as SceneId}
-          depth="dekat"
-          className="size-full"
-        />
-      </div>
-
-      {/* 5 - grass and trees in front. Hidden on a phone, see layer 2. */}
+      {/* 4 - the photograph again, cut along the ridge so it covers the feet of
+          the letters and nothing else. Same box and same travel as layer 1. */}
       <div
         aria-hidden="true"
         data-hero-lapis=""
-        style={{ height: RUMPUT, "--geser": "-6%" } as React.CSSProperties}
-        // Negative: the nearest layer drifts the other way, which is what
-        // makes it feel closest to the reader.
-        className="lapis pointer-events-none absolute inset-x-0 bottom-0 z-40 hidden sm:block"
+        style={
+          {
+            "--geser": GESER_FOTO,
+            maskImage: maskPunggung(tempat.id),
+            maskSize: `100% ${PUNGGUNG}`,
+            maskPosition: "bottom",
+            maskRepeat: "no-repeat",
+          } as React.CSSProperties
+        }
+        className="lapis pointer-events-none absolute inset-0 z-30"
       >
-        <MountainLayer
-          scene={tempat.id as SceneId}
-          depth="depan"
-          className="size-full"
-        />
+        <FotoHero aktif={tempat.id} sisanya={sisanya} />
+        {/* The same outline the mask uses, unpainted, for check-hero.mjs to
+            measure: a mask has no geometry the DOM can report. */}
+        <div
+          data-hero-punggung=""
+          style={{ height: PUNGGUNG }}
+          className="absolute inset-x-0 bottom-0"
+        >
+          <GarisPunggung scene={tempat.id} className="size-full" />
+        </div>
       </div>
 
-      {/* 6 - text and buttons */}
+      {/* Mist over the seam, so the letters stand in it. */}
+      <Kabut />
+
+      {/* 5 - text and buttons */}
       <div
         data-hero-teks=""
         // Sits in the upper part of the hero, not centred: the giant name
         // needs the lower half, and the two must never overlap.
-        className="pudar-gulir relative z-50 mx-auto flex w-full max-w-6xl flex-col px-4 pt-24 sm:px-6 sm:pt-28"
+        className="teks-hero pudar-gulir relative z-50 mx-auto flex w-full max-w-6xl flex-col px-4 pt-24 sm:px-6 sm:pt-28 lg:max-w-[82rem] lg:px-20"
       >
-        <p className="tabular text-small font-semibold tracking-[0.2em] text-matahari">
+        <p className="tabular text-small font-semibold tracking-[0.2em] text-awan">
           {hero.jam}
         </p>
 
@@ -228,15 +193,12 @@ export function Hero() {
         <p className="prosa mt-5 text-base text-kabut">{hero.subteks}</p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Button variant="utama" size="besar">
-            {hero.tombolUtama}
-          </Button>
+          <TombolMulai label={hero.tombolUtama} className={buttonClass({ variant: "utama", size: "besar" })} />
           <a
-            href="#pilih-tempat"
-            // Semi-opaque malam behind it: a plain outline over a sky that
-            // runs from deep blue to matahari cannot hold contrast all the way
-            // down the gradient.
-            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-button border border-kabut/30 bg-malam/40 px-7 font-semibold text-awan backdrop-blur-[2px] transition-colors duration-150 hover:bg-malam/60"
+            href="#jelajah"
+            // Semi-opaque behind it: the scrim is already fading at this
+            // height, so an outline alone would lose its contrast.
+            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-button border border-awan/40 bg-langit-hero px-7 font-semibold text-awan transition-colors duration-150 hover:bg-rimba"
           >
             {hero.tombolKedua}
             <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -249,9 +211,13 @@ export function Hero() {
         data-hero-pemilih=""
         className="absolute right-4 bottom-6 z-50 sm:right-6 sm:bottom-8"
       >
-        <fieldset className="flex flex-col items-end gap-2">
+        <fieldset className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
           <legend className="sr-only">{hero.labelPemilih}</legend>
-          <div className="flex flex-wrap justify-end gap-2">
+          <p className="flex items-center gap-1.5 rounded-full bg-malam/75 px-3 py-1 text-small font-semibold text-awan">
+            <MapPin size={14} strokeWidth={1.75} aria-hidden="true" />
+            {tempat.daerah}
+          </p>
+          <div className="flex gap-1 rounded-card bg-awan p-1.5 shadow-[0_12px_32px_-12px_rgb(16_35_31_/_0.5)]">
             {tempatHero.map((pilihan) => {
               const aktif = pilihan.id === tempat.id;
               return (
@@ -261,10 +227,8 @@ export function Hero() {
                   onClick={() => setTempat(pilihan)}
                   aria-pressed={aktif}
                   className={cn(
-                    "min-h-11 rounded-button px-4 text-small font-semibold transition-colors duration-150",
-                    aktif
-                      ? "bg-matahari text-tinta"
-                      : "bg-malam/50 text-kabut hover:bg-malam/70",
+                    "min-h-11 rounded-button px-3 text-small font-semibold whitespace-nowrap transition-colors duration-150 sm:px-4",
+                    aktif ? "bg-rimba text-awan" : "text-tinta hover:bg-tinta/5",
                   )}
                 >
                   {pilihan.nama}
@@ -272,9 +236,52 @@ export function Hero() {
               );
             })}
           </div>
-          <p className="text-small text-kabut/70">{tempat.daerah}</p>
         </fieldset>
       </div>
     </section>
   );
+}
+
+/**
+ * The stack of place photos, used once behind the name and once in front.
+ * Both copies request the same URL, so the second costs no extra download.
+ */
+function FotoHero({
+  aktif,
+  sisanya,
+  utama = false,
+}: {
+  aktif: TempatHero["id"];
+  /** Mount the places that are not showing. False until the page has loaded. */
+  sisanya: boolean;
+  /** The copy that carries the preload for the first paint. */
+  utama?: boolean;
+}) {
+  const foto = tempatHero.map((pilihan, i) => {
+    const tampil = pilihan.id === aktif;
+    // Clicking another place before the load event still works: it becomes the
+    // shown one and mounts straight away.
+    if (!tampil && !sisanya) return null;
+    return (
+      <Image
+        key={pilihan.id}
+        src={pilihan.foto}
+        alt=""
+        fill
+        // Wider than the screen on a phone: a landscape photo filling a
+        // portrait hero is cropped to a slice, and 100vw came out blurry.
+        sizes="(max-width: 639px) 128vw, 100vw"
+        priority={utama && i === 0}
+        loading={utama && i === 0 ? undefined : "eager"}
+        quality={75}
+        className={cn(
+          "object-cover transition-opacity duration-500 ease-[var(--ease-masuk)]",
+          tampil ? "opacity-100" : "opacity-0",
+        )}
+      />
+    );
+  });
+  // The camera: both copies move inside their box, never the box itself, so
+  // the ridge the front one is cut along stays where check-hero.mjs measured it.
+  return <div className="kamera absolute inset-0">{foto}</div>;
 }

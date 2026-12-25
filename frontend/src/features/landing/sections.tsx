@@ -1,15 +1,23 @@
-import { Check, Sparkles, Ticket } from "lucide-react";
+import Image from "next/image";
+import { Fragment } from "react";
 
-import { Card, buttonClass } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
 
-import { bagiBiaya, penutup, pilihTempat, siapBerangkat, susunRute } from "./content";
+import { Jelajah } from "@/features/jelajah/jelajah";
+import { TEMPAT } from "@/features/jelajah/tempat";
+import { cn } from "@/lib/cn";
+
+import { bagiBiaya, jelajah, LISENSI, penutup, pilihTempat, siapBerangkat, susunRute } from "./content";
+import { IsiTas } from "./isi-tas";
+import { Kemah } from "./kemah";
 import { RouteMap } from "./route-map";
 import { Section } from "./section";
 import { SplitReceipt } from "./split-receipt";
 import { VoteCards } from "./vote-cards";
+import { TombolMulai } from "./tombol-mulai";
 
 /*
- * The five timed sections.
+ * The six timed sections.
  *
  * Each one's background is a blend from the previous sky stop to its own, so
  * the page reads as one continuous day rather than five coloured blocks
@@ -27,6 +35,26 @@ const LANGIT = {
   penutup: "bg-langit-malam",
 } as const;
 
+/**
+ * The places go in as props, so their text travels in the HTML instead of in the
+ * JavaScript this page has a budget for.
+ */
+export function JelajahAlam() {
+  return (
+    <Section
+      id={jelajah.id}
+      jam={jelajah.jam}
+      judul={jelajah.judul}
+      isi={jelajah.isi}
+      // Morning sky down to where the panorama takes over, then the bank it stands on.
+      className="bg-[linear-gradient(180deg,var(--color-langit-fajar),var(--color-langit-siang)_26rem,var(--color-langit-fajar)_58rem)]"
+      penuh
+    >
+      <Jelajah tempat={TEMPAT} />
+    </Section>
+  );
+}
+
 export function PilihTempat() {
   return (
     <Section
@@ -34,9 +62,30 @@ export function PilihTempat() {
       jam={pilihTempat.jam}
       judul={pilihTempat.judul}
       isi={pilihTempat.isi}
-      className={LANGIT.pilihTempat}
+      // The sea runs into the next section, so there is no gap under it.
+      className={cn(LANGIT.pilihTempat, "pb-0 sm:pb-0")}
+      penuh
     >
-      <VoteCards />
+      <VoteCards
+        sumber={
+          <>
+            {pilihTempat.sumber} Foto:{" "}
+            {pilihTempat.kartu.map((k, i) => (
+              <Fragment key={k.nama}>
+                {i ? "; " : null}
+                <a href={k.sumber} target="_blank" rel="noreferrer" className="underline hover:text-tinta">
+                  {k.oleh}
+                </a>
+                ,{" "}
+                <a href={LISENSI[k.lisensi]} target="_blank" rel="noreferrer" className="underline hover:text-tinta">
+                  {k.lisensi}
+                </a>
+              </Fragment>
+            ))}
+            .
+          </>
+        }
+      />
     </Section>
   );
 }
@@ -49,8 +98,19 @@ export function SusunRute() {
       judul={susunRute.judul}
       isi={susunRute.isi}
       className={LANGIT.susunRute}
+      latar={
+        // The coast at noon. Anchored to the bottom and faded in at the top, so
+        // it stays behind the sheet and clear of the heading. The place is not
+        // confirmed (docs/CREDITS.md), so it is never named.
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 -z-10 h-[62%] overflow-clip mask-[linear-gradient(180deg,transparent,black_35%)]"
+        >
+          <Image src="/foto/lombok.jpg" alt="" fill sizes="(max-width: 639px) 128vw, 100vw" className="pemandangan object-cover" />
+        </div>
+      }
     >
-      <RouteMap />
+      <RouteMap tempat={TEMPAT} />
     </Section>
   );
 }
@@ -69,60 +129,25 @@ export function BagiBiaya() {
   );
 }
 
-const IKON = [Ticket, Check, Sparkles];
-
 export function SiapBerangkat() {
   return (
     <Section
       id={siapBerangkat.id}
       jam={siapBerangkat.jam}
       judul={siapBerangkat.judul}
-      // This section's sky reaches full fajar, where batu body text is only
-      // 2.76:1. It therefore has no body copy, its cards sit on awan, and its
-      // clock is tinta rather than rimba.
-      jamGelapDiAkhir
       className={LANGIT.siapBerangkat}
     >
-      {/* Section 6 asks for the look of a bag tipped out on a cloth, not three
-          identical cards, so the tiles are deliberately uneven. */}
-      <div className="grid gap-4 sm:grid-cols-6">
-        {siapBerangkat.isi.map((item, i) => {
-          const Ikon = IKON[i]!;
-          const lebar = ["sm:col-span-3", "sm:col-span-3", "sm:col-span-6"][i];
-          return (
-            <Card key={item.nama} className={`flex gap-4 p-6 ${lebar}`}>
-              <Ikon
-                size={24}
-                strokeWidth={1.75}
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 text-rimba"
-              />
-              <div className="flex flex-col gap-1">
-                <h3 className="flex flex-wrap items-center gap-2 text-h3 font-bold text-tinta">
-                  {item.nama}
-                  {item.segera ? (
-                    <span className="rounded-full bg-matahari px-2.5 py-0.5 text-small font-semibold text-tinta">
-                      {siapBerangkat.labelSegera}
-                    </span>
-                  ) : null}
-                </h3>
-                <p className="prosa text-base text-batu">{item.keterangan}</p>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+      <IsiTas />
     </Section>
   );
 }
 
 /**
- * The strip that carries the sky from dusk into night.
+ * Dusk turning into night: a sea of cloud under a volcano, fading in from the
+ * evening sky above and out into malam below.
  *
- * It is empty on purpose. Across a fajar-to-malam blend, tinta bottoms out at
- * 1.00 and kabut at 2.08, so there is no text colour that stays readable the
- * whole way down. The fade gets its own space instead of happening behind
- * someone's paragraph.
+ * It carries no text on purpose. The sky in it runs from bright yellow to near
+ * black, and no text colour stays readable across all of that.
  */
 export function PitaMalam() {
   return (
@@ -131,12 +156,11 @@ export function PitaMalam() {
       // to its night colours, so the id is load-bearing, not decorative.
       id="pita-malam"
       aria-hidden="true"
-      // Interpolated in oklab. Straight sRGB between fajar and malam passes
-      // through a dead brown around the halfway mark; oklab keeps the dusk warm
-      // the whole way down. No text sits here, so this does not move any of the
-      // contrast numbers check-langit.mjs verifies.
-      className="h-40 bg-[linear-gradient(180deg_in_oklab,var(--color-langit-senja),var(--color-langit-malam))] sm:h-56"
-    />
+      className="relative h-[60svh] overflow-clip bg-langit-malam sm:h-[90svh]"
+    >
+      <Image src="/foto/dieng.jpg" alt="" fill sizes="(max-width: 639px) 128vw, 100vw" className="pemandangan object-cover" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,var(--color-langit-senja),transparent_28%,transparent_55%,var(--color-langit-malam))]" />
+    </div>
   );
 }
 
@@ -147,13 +171,14 @@ export function Penutup() {
       jam={penutup.jam}
       judul={penutup.judul}
       gelap
-      className={LANGIT.penutup}
+      // Follows the picture straight away, so the line reads as its caption.
+      // The room under the button belongs to the camp.
+      className={cn(LANGIT.penutup, "pt-8 pb-[25rem] sm:pt-8 sm:pb-[30rem] [&_h2]:text-h1")}
+      latar={<Kemah />}
     >
       {/* An anchor, not next/link: see the note in site-header.tsx. The whole
           landing page shares one 180 KB budget. */}
-      <a href="/masuk" className={buttonClass({ variant: "utama", size: "besar" })}>
-        {penutup.tombol}
-      </a>
+      <TombolMulai label={penutup.tombol} className={buttonClass({ variant: "utama", size: "besar" })} />
     </Section>
   );
 }

@@ -14,14 +14,14 @@ const TOKEN = {
   kabut: "#EEF4F0",
   rimba: "#14463B",
   laut: "#0F7285",
-  fajar: "#FF8A5B",
+  tunas: "#8EDB5C",
   malam: "#0B2027",
   // Sky stops, in time order through the page.
-  langitFajar: "#FFE9DC", // fajar jingga pucat
+  langitFajar: "#E2F2E1", // hijau embun
   langitPagi: "#EEF4F0", // kabut
-  langitSiang: "#D8EAF0", // biru laut muda
-  langitSore: "#EDE4DA", // afternoon, already warming but still light
-  langitSenja: "#FF8A5B", // fajar
+  langitSiang: "#D5EEF2", // biru laut muda
+  langitSore: "#E6F2DF", // hijau daun muda
+  langitSenja: "#DFE9F6", // biru petang pucat
   langitMalam: "#0B2027", // malam
 };
 
@@ -64,6 +64,12 @@ function minAcross(text, from, to, langkah = 200) {
    the floor at 16px and asks for AA throughout, so everything is held to 4.5. */
 const BAGIAN = [
   {
+    nama: "06.30 jelajah",
+    dari: TOKEN.langitFajar,
+    ke: TOKEN.langitSiang,
+    teks: { judul: TOKEN.tinta, isi: TOKEN.batu, jam: TOKEN.rimba },
+  },
+  {
     nama: "08.00 pilih tempat",
     dari: TOKEN.langitFajar,
     ke: TOKEN.langitPagi,
@@ -82,19 +88,16 @@ const BAGIAN = [
     teks: { judul: TOKEN.tinta, isi: TOKEN.batu, jam: TOKEN.rimba },
   },
   {
-    // This is the only section whose background reaches full fajar, so it is
-    // also the only one with no body copy: batu over fajar is 2.76. Its cards
-    // sit on awan, and the clock switches to tinta.
     nama: "17.45 siap berangkat",
     dari: TOKEN.langitSore,
     ke: TOKEN.langitSenja,
-    teks: { judul: TOKEN.tinta, jam: TOKEN.tinta },
+    teks: { judul: TOKEN.tinta, isi: TOKEN.batu, jam: TOKEN.rimba },
   },
   {
     nama: "19.30 penutup",
     dari: TOKEN.langitMalam,
     ke: TOKEN.langitMalam,
-    teks: { judul: TOKEN.awan, isi: TOKEN.kabut, jam: TOKEN.fajar },
+    teks: { judul: TOKEN.awan, isi: TOKEN.kabut, jam: TOKEN.tunas },
   },
 ];
 

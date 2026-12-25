@@ -2,7 +2,13 @@
 // together for screen readers, and form fields are interactive by nature.
 "use client";
 
-import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  Ref,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 import { useId } from "react";
 
 import { cn } from "@/lib/cn";
@@ -72,6 +78,7 @@ function describedBy(id: string, hint?: string, error?: string) {
 
 export interface InputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
+  ref?: Ref<HTMLInputElement>;
   label: string;
   hint?: string;
   error?: string;
@@ -117,6 +124,7 @@ export function Input({
 
 export interface TextareaProps
   extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> {
+  ref?: Ref<HTMLTextAreaElement>;
   label: string;
   hint?: string;
   error?: string;
@@ -150,6 +158,48 @@ export function Textarea({
         className={cn(FIELD_BASE, error && FIELD_INVALID, "resize-y", className)}
         {...props}
       />
+    </FieldShell>
+  );
+}
+
+export interface SelectProps
+  extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "id"> {
+  ref?: Ref<HTMLSelectElement>;
+  label: string;
+  hint?: string;
+  error?: string;
+}
+
+/** The browser's own select: on a phone nothing custom beats its picker. */
+export function Select({
+  label,
+  hint,
+  error,
+  className,
+  required,
+  children,
+  ...props
+}: SelectProps) {
+  const id = useId();
+
+  return (
+    <FieldShell
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+    >
+      <select
+        id={id}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, hint, error)}
+        className={cn(FIELD_BASE, error && FIELD_INVALID, className)}
+        {...props}
+      >
+        {children}
+      </select>
     </FieldShell>
   );
 }

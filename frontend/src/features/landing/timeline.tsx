@@ -9,7 +9,7 @@ import { bagian, hero, penutup } from "./content";
 /**
  * The timeline rail down the left edge (docs/DESIGN.md section 6).
  *
- * Five dots, one per section, each a link to it. The clock above them is not
+ * Six dots, one per section, each a link to it. The clock above them is not
  * snapped to the active section: it runs continuously from the hero's 05.12 to
  * the closing 19.30 as the page scrolls, so time reads as moving rather than
  * jumping. Below 1024px the rail is hidden and each section prints its own
@@ -107,8 +107,9 @@ export function Timeline() {
       <p
         aria-hidden="true"
         className={cn(
-          "tabular mb-4 text-small font-semibold tracking-[0.2em] transition-colors duration-300",
-          gelap ? "text-kabut/80" : "text-tinta/70",
+          "tabular mb-4 -ml-2 w-fit rounded-full px-2 text-small font-semibold tracking-[0.2em] transition-colors duration-300",
+          // Backed for the same reason as the labels below: scenery scrolls past.
+          gelap ? "text-kabut/80" : "bg-awan/85 text-tinta",
         )}
       >
         {keJam(menit)}
@@ -133,7 +134,9 @@ export function Timeline() {
                 className={cn(
                   "pointer-events-auto relative grid size-[11px] place-items-center rounded-full ring-1 transition-colors duration-200",
                   ini
-                    ? "bg-fajar ring-fajar"
+                    ? gelap
+                      ? "bg-tunas ring-tunas"
+                      : "bg-laut ring-laut"
                     : gelap
                       ? "bg-malam ring-kabut/45 hover:bg-kabut/30"
                       : "bg-kabut ring-tinta/30 hover:bg-tinta/20",
@@ -150,9 +153,11 @@ export function Timeline() {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "text-small font-semibold whitespace-nowrap transition-[opacity,color] duration-200",
+                  // A backing of its own: photographs now scroll past behind it.
+                  // Only where the margin is wide enough to hold the longest one.
+                  "hidden rounded-full px-2 2xl:block text-small font-semibold whitespace-nowrap transition-[opacity,color] duration-200",
                   ini ? "opacity-100" : "opacity-0",
-                  gelap ? "text-kabut" : "text-tinta",
+                  gelap ? "bg-malam/70 text-kabut" : "bg-awan/85 text-tinta",
                 )}
               >
                 {b.label}

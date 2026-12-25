@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type CSSProperties, Fragment, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -10,13 +10,12 @@ export interface SectionProps {
   isi?: string;
   /** The visual half. Task 1.2 replaces these with the live demos. */
   children?: ReactNode;
+  /** Lets the visual run to both edges of the screen. */
+  penuh?: boolean;
   /** Dark sections flip the text colours. */
   gelap?: boolean;
-  /**
-   * For a section whose sky ends on full fajar. rimba holds AA on every light
-   * sky stop except that one, where the clock switches to tinta instead.
-   */
-  jamGelapDiAkhir?: boolean;
+  /** Scenery behind the content. Must stay clear of the heading and copy. */
+  latar?: ReactNode;
   className?: string;
 }
 
@@ -33,22 +32,25 @@ export function Section({
   judul,
   isi,
   children,
+  penuh = false,
   gelap = false,
-  jamGelapDiAkhir = false,
+  latar,
   className,
 }: SectionProps) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-judul`}
+      // lg:px-20 keeps the content clear of the timeline rail.
       // scroll-mt clears the fixed 64px header when a nav link jumps here.
-      className={cn("scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28", className)}
+      className={cn("bagian relative isolate scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28 lg:px-20", className)}
     >
+      {latar}
       <div className="mx-auto w-full max-w-6xl">
         <p
           className={cn(
             "tabular text-small font-semibold tracking-[0.2em] lg:hidden",
-            gelap ? "text-fajar" : jamGelapDiAkhir ? "text-tinta" : "text-rimba",
+            gelap ? "text-tunas" : "text-rimba",
           )}
         >
           {jam}
@@ -61,7 +63,15 @@ export function Section({
             gelap ? "text-awan" : "text-tinta",
           )}
         >
-          {judul}
+          {/* Word by word, so each can swing up as the heading scrolls in. */}
+          {judul.split(" ").map((kata, i) => (
+            <Fragment key={i}>
+              {i ? " " : null}
+              <span className="kata" style={{ "--i": i } as CSSProperties}>
+                {kata}
+              </span>
+            </Fragment>
+          ))}
         </h2>
 
         {isi ? (
@@ -75,8 +85,9 @@ export function Section({
           </p>
         ) : null}
 
-        {children ? <div className="mt-10">{children}</div> : null}
+        {children && !penuh ? <div className="masuk-3d mt-10">{children}</div> : null}
       </div>
+      {children && penuh ? <div className="mt-10">{children}</div> : null}
     </section>
   );
 }

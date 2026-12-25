@@ -128,6 +128,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar trip saya */
+        get: operations["listTrips"];
+        put?: never;
+        /** Buat trip */
+        post: operations["createTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        /** Detail trip dan anggotanya */
+        get: operations["getTrip"];
+        put?: never;
+        post?: never;
+        /** Hapus trip beserta isinya (owner) */
+        delete: operations["deleteTrip"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah trip (owner)
+         * @description Kalau tanggalnya berubah, item itinerary di luar rentang baru pindah ke
+         *     "Belum dijadwalkan", tidak dihapus.
+         */
+        patch: operations["updateTrip"];
+        trace?: never;
+    };
+    "/trips/{tripId}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        /** Link undangan yang masih aktif (owner) */
+        get: operations["listInvites"];
+        put?: never;
+        /** Buat link undangan (owner) */
+        post: operations["createInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/invites/{inviteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                inviteId: components["parameters"]["InviteId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cabut link undangan (owner) */
+        delete: operations["revokeInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invites/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lihat undangan sebelum bergabung
+         * @description Terbuka tanpa login. Link yang kedaluwarsa, dicabut, atau tidak pernah ada
+         *     dijawab sama, supaya isi trip tidak bocor.
+         */
+        post: operations["previewInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gabung ke trip */
+        post: operations["acceptInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Keluarkan anggota (owner) atau keluar sendiri */
+        delete: operations["removeMember"];
+        options?: never;
+        head?: never;
+        /** Ubah peran anggota (owner) */
+        patch: operations["updateMember"];
+        trace?: never;
+    };
+    "/trips/{tripId}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pindahkan kepemilikan (owner) */
+        post: operations["transferTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        /** Semua item itinerary */
+        get: operations["listItinerary"];
+        put?: never;
+        /**
+         * Tambah item (editor)
+         * @description Item berjam disisipkan sesuai jamnya. Tanpa jam, masuk paling akhir.
+         */
+        post: operations["createItineraryItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/itinerary/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                itemId: components["parameters"]["ItemId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Hapus item (editor) */
+        delete: operations["deleteItineraryItem"];
+        options?: never;
+        head?: never;
+        /** Ubah item (editor) */
+        patch: operations["updateItineraryItem"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -145,6 +350,172 @@ export interface components {
             /** @description Default ke pengguna contoh kalau dikosongkan. */
             email?: string;
             name?: string;
+        };
+        /** @enum {string} */
+        TripRole: "owner" | "editor" | "viewer";
+        /** @enum {string} */
+        InviteRole: "editor" | "viewer";
+        /** @enum {string} */
+        Timezone: "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura";
+        /** @enum {string} */
+        Category: "transportasi" | "penginapan" | "makan" | "wisata" | "belanja" | "lainnya";
+        TripCreate: {
+            name: string;
+            destination: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            timezone?: components["schemas"]["Timezone"];
+            /** @description Path foto bawaan, misalnya `/foto/padar.jpg`. URL luar ditolak. */
+            cover_url?: string | null;
+        };
+        TripUpdate: {
+            version: number;
+            name?: string;
+            destination?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string;
+            timezone?: components["schemas"]["Timezone"];
+            /** @description Path foto bawaan, misalnya `/foto/padar.jpg`. URL luar ditolak. */
+            cover_url?: string | null;
+        };
+        Trip: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            destination: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            timezone: components["schemas"]["Timezone"];
+            /** @description Path foto bawaan, misalnya `/foto/padar.jpg`. URL luar ditolak. */
+            cover_url: string | null;
+            version: number;
+            role: components["schemas"]["TripRole"];
+            /** @description Anggota aktif, urut waktu bergabung. */
+            members: components["schemas"]["Member"][];
+            item_count: number;
+            /** @description Jumlah hari yang sudah punya minimal satu item. */
+            planned_days: number;
+            /**
+             * Format: int64
+             * @description Rupiah utuh.
+             */
+            estimated_cost: number;
+        };
+        Member: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            avatar_url: string | null;
+            role: components["schemas"]["TripRole"];
+            /** Format: date-time */
+            joined_at: string;
+        };
+        MemberUpdate: {
+            role: components["schemas"]["InviteRole"];
+        };
+        TripTransfer: {
+            /** Format: uuid */
+            user_id: string;
+        };
+        InviteCreate: {
+            role: components["schemas"]["InviteRole"];
+        };
+        Invite: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["InviteRole"];
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        InviteCreated: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["InviteRole"];
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Hanya dikirim sekali. Server cuma menyimpan hash-nya. */
+            token: string;
+        };
+        InviteToken: {
+            token: string;
+        };
+        InvitePreview: {
+            trip_name: string;
+            inviter_name: string;
+            role: components["schemas"]["InviteRole"];
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ItineraryItemCreate: {
+            title: string;
+            /**
+             * Format: date
+             * @description Kosong berarti belum dijadwalkan.
+             */
+            day?: string | null;
+            /** @example 08:30 */
+            start_time?: string | null;
+            /** @example 08:30 */
+            end_time?: string | null;
+            note?: string;
+            category?: components["schemas"]["Category"];
+            /**
+             * Format: int64
+             * @description Rupiah utuh.
+             */
+            estimated_cost?: number;
+        };
+        ItineraryItemUpdate: {
+            version: number;
+            title?: string;
+            /**
+             * Format: date
+             * @description Kosong berarti belum dijadwalkan.
+             */
+            day?: string | null;
+            /** @example 08:30 */
+            start_time?: string | null;
+            /** @example 08:30 */
+            end_time?: string | null;
+            note?: string;
+            category?: components["schemas"]["Category"];
+            /**
+             * Format: int64
+             * @description Rupiah utuh.
+             */
+            estimated_cost?: number;
+        };
+        ItineraryItem: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /**
+             * Format: date
+             * @description Kosong berarti belum dijadwalkan.
+             */
+            day: string | null;
+            /** @example 08:30 */
+            start_time: string | null;
+            /** @example 08:30 */
+            end_time: string | null;
+            note: string;
+            category: components["schemas"]["Category"];
+            /**
+             * Format: int64
+             * @description Rupiah utuh.
+             */
+            estimated_cost: number;
+            version: number;
         };
         Health: {
             /** @enum {string} */
@@ -216,6 +587,15 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Data sudah diubah orang lain. `current` berisi versi terbaru */
+        VersionConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Fitur ini belum dipasang di server */
         NotConfigured: {
             headers: {
@@ -226,7 +606,12 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        TripId: string;
+        InviteId: string;
+        UserId: string;
+        ItemId: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -366,6 +751,457 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+        };
+    };
+    listTrips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trip yang saya ikuti, urut tanggal mulai */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    createTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripCreate"];
+            };
+        };
+        responses: {
+            /** @description Trip dibuat, pembuatnya jadi owner */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trip */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Terhapus */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripUpdate"];
+            };
+        };
+        responses: {
+            /** @description Trip terbaru */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["VersionConflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link aktif, tanpa tokennya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCreate"];
+            };
+        };
+        responses: {
+            /** @description Link dibuat. Token hanya tampil sekali ini */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCreated"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    revokeInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                inviteId: components["parameters"]["InviteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dicabut */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    previewInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteToken"];
+            };
+        };
+        responses: {
+            /** @description Undangan masih berlaku */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitePreview"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteToken"];
+            };
+        };
+        responses: {
+            /** @description Sudah bergabung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sudah keluar */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberUpdate"];
+            };
+        };
+        responses: {
+            /** @description Trip terbaru */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    transferTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripTransfer"];
+            };
+        };
+        responses: {
+            /** @description Trip terbaru. Owner lama jadi editor */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listItinerary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Urut hari lalu posisi. Yang belum dijadwalkan di akhir */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryItem"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createItineraryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItineraryItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Item dibuat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryItem"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteItineraryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                itemId: components["parameters"]["ItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Terhapus */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateItineraryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                itemId: components["parameters"]["ItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItineraryItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Item terbaru */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryItem"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["VersionConflict"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
 }

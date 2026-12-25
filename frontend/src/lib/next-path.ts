@@ -1,5 +1,5 @@
 /** Where sign-in lands when no safe destination was asked for. */
-export const DEFAULT_NEXT = "/trips";
+export const DEFAULT_NEXT = "/beranda";
 
 /**
  * Narrows a post-sign-in destination down to a path inside this app.

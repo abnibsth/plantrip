@@ -28,13 +28,19 @@ Nama diambil dari alam supaya gampang diingat.
 | `rimba` | `#14463B` | Warna brand, header aplikasi |
 | `daun` | `#3E7D4F` | Sukses, status selesai |
 | `laut` | `#0F7285` | Link, fokus, info |
-| `fajar` | `#FF8A5B` | Tombol utama |
-| `matahari` | `#FFC857` | Suara voting, sorotan |
+| `tunas` | `#8EDB5C` | Tombol utama |
+| `matahari` | `#FFD93D` | Suara voting, sorotan |
 | `kabut` | `#EEF4F0` | Latar aplikasi |
 | `awan` | `#FFFFFF` | Permukaan kartu |
 | `tinta` | `#10231F` | Teks utama |
 | `batu` | `#4F635D` | Teks sekunder |
 | `bahaya` | `#B3372B` | Error, hapus |
+| `toska` | `#5CC4BF` | Hiasan alam: laut dangkal |
+| `pucuk` | `#A9D18E` | Hiasan alam: daun muda, daratan di peta ilustrasi |
+| `pasir` | `#F3E3C3` | Hiasan alam: pantai |
+| `tanah` | `#0F2F2A` | Padang rumput malam: kemah 19.30 dan footer |
+
+Tiga warna terakhir hanya untuk pemandangan dan ilustrasi, bukan untuk teks.
 
 ### Kontras yang sudah dihitung
 
@@ -42,8 +48,8 @@ Nama diambil dari alam supaya gampang diingat.
 |---|---|---|
 | tinta | kabut | 14,69 |
 | batu | kabut | 5,75 |
-| tinta | fajar | 7,05 |
-| tinta | matahari | 10,65 |
+| tinta | tunas | 9,70 |
+| tinta | matahari | 11,89 |
 | awan | rimba | 10,67 |
 | awan | laut | 5,58 |
 | awan | daun | 4,94 |
@@ -51,9 +57,9 @@ Nama diambil dari alam supaya gampang diingat.
 | kabut | malam | 15,07 |
 | bahaya | kabut | 5,38 |
 
-**Tombol `fajar` selalu memakai teks `tinta`.** Teks putih di atasnya hanya 2,32 dan tidak lolos.
+**Tombol `tunas` selalu memakai teks `tinta`.** Teks putih di atasnya hanya 1,69 dan tidak lolos.
 
-Oranye hanya untuk satu aksi terpenting per layar. Jangan bergantung pada warna saja untuk status; sertakan ikon atau teks.
+Hijau `tunas` hanya untuk satu aksi terpenting per layar. Jangan pakai oranye, terakota, atau krem sebagai warna UI. Jangan bergantung pada warna saja untuk status; sertakan ikon atau teks.
 
 ## 3. Tipografi
 
@@ -96,6 +102,8 @@ Animasikan `transform` dan `opacity` saja.
 
 **Landing page** tidak pakai library animasi. Seluruh geraknya CSS, lewat dua custom property yang ditulis satu kali per frame (`--maju` untuk parallax, `--tampil` dan `--gambar` untuk yang muncul saat digulir). Lihat `frontend/src/features/landing/use-progres-gulir.ts`.
 
+Gerak yang terikat scroll di luar hero memakai *scroll-driven animations* bawaan browser (`animation-timeline`), tanpa JavaScript: judul berdiri per kata, panel datang miring 3D lalu tegak, pulau voting naik dari laut, foto lebar mengecil perlahan, gunung dan bulan di kemah terbit, dan pesawat kertas di tepi atas menunjukkan sejauh mana halaman sudah dibaca. Keadaan dasarnya adalah keadaan akhir, jadi browser yang belum mendukung dan pengguna `prefers-reduced-motion` langsung melihat halaman jadi. Semua gerak selesai sebelum bloknya sampai setengah layar, supaya tidak ada tombol yang masih bergerak saat diklik.
+
 Alasannya anggaran di bagian 6: halaman itu dibatasi 180 KB JavaScript, dan lantai Next 16 dengan React 19 saja sudah 135 KB. Motion menambah sekitar 49 KB, jadi totalnya 206 KB, untuk tiga efek yang masing-masing satu baris hitungan. Diukur dengan `frontend/scripts/check-performa.mjs`; tanpa Motion halaman ini 165 KB.
 
 Ada keuntungan kedua yang tidak diduga. Karena `prefers-reduced-motion` jadi urusan stylesheet, bukan hook, keadaan diamnya tidak bisa telat satu render. Dua bug gerak di halaman ini justru datang dari `useReducedMotion` yang menjawab `null` di render pertama. Perilakunya dikunci `frontend/scripts/check-gerak.mjs`, yang mengukur keduanya: mati saat reduced-motion aktif, dan benar-benar bergerak saat tidak.
@@ -104,28 +112,31 @@ Ada keuntungan kedua yang tidak diduga. Karena `prefers-reduced-motion` jadi uru
 
 ### Elemen yang selalu ada
 
-**Header.** Transparan di atas hero, jadi `kabut` padat setelah digulir. Isi: logo PlanTrip, Cara kerja, Fitur, Masuk, dan tombol "Mulai rencanain".
+**Header.** Transparan di atas hero, jadi `kabut` padat setelah digulir. Isi: logo PlanTrip, Jelajah, Cara kerja, Fitur, Masuk, dan tombol "Mulai rencanain".
 
-**Garis waktu.** Di tepi kiri pada layar 1024px ke atas. Garis vertikal dengan lima titik, satu per bagian, dan jam yang berubah sesuai scroll. Tiap titik adalah link ke bagiannya. Di layar lebih kecil, sembunyikan dan tampilkan jam di atas judul tiap bagian.
+**Garis waktu.** Di tepi kiri pada layar 1024px ke atas. Garis vertikal dengan enam titik, satu per bagian, dan jam yang berubah sesuai scroll. Tiap titik adalah link ke bagiannya. Di layar lebih kecil, sembunyikan dan tampilkan jam di atas judul tiap bagian.
 
-**Warna langit.** Latar berpindah halus mengikuti waktu: fajar jingga pucat → pagi `kabut` → siang biru laut muda → senja `fajar` → `malam`. Teks tiap bagian harus lolos kontras di seluruh rentang perpindahan warnanya.
+**Warna langit.** Latar berpindah halus mengikuti waktu: hijau embun → pagi `kabut` → siang biru laut muda → sore hijau daun muda → biru petang pucat → `malam`. Semuanya warna muda yang diambil dari fotonya, supaya halaman terasa segar dan teks tetap terbaca. Perpindahan senja ke malam dibawa foto, bukan gradien polos. Teks tiap bagian harus lolos kontras di seluruh rentang perpindahan warnanya.
 
 ### 05.12 · Hero
 
 Tinggi `100svh`. Susunan lapisan dari belakang ke depan:
 
-1. Foto tempatnya, sebagai langit dan gunung jauh sekaligus.
-2. Scrim gelap di sepertiga atas, lalu kabut tipis.
+1. Foto tempatnya, tanpa blok warna di atasnya.
+2. Scrim biru di belakang teks.
 3. **Nama tempat raksasa.**
-4. Punggung gunung dekat yang menutupi bagian bawah huruf, maksimal 20% tingginya supaya tetap terbaca.
-5. Rumput dan pepohonan di depan.
-6. Teks dan tombol.
+4. Foto yang sama sekali lagi, dipotong mengikuti garis punggung bukit. Lapisan ini menutupi bagian bawah huruf, maksimal 20% tingginya supaya tetap terbaca.
+5. Teks dan tombol.
 
-Lapisan 1 dulunya gradien fajar dan siluet gunung jauh, sebelum ada fotonya. Lapisan 4 dan 5 tetap SVG: siluet gelap di depan lanskap terang itu memang seperti itu kalau difoto saat matahari terbit, dan geometrinya harus pasti karena potongan hurufnya diukur.
+Lapisan 4 menempel persis di atas lapisan 1, jadi hurufnya tampak tenggelam di lanskap aslinya. Sebelumnya bagian ini siluet SVG gelap, dan akibatnya seperlima bawah layar jadi blok hitam kosong. Garis potongnya tetap SVG karena geometrinya harus pasti.
 
-Scrim di lapisan 2 bukan selera. Langit di foto kebun teh cukup terang sehingga teks `awan` butuh scrim sekitar 76% opasitas di tempat paragraf berada supaya lolos AA. Karena itu scrim-nya dipekatkan di sepertiga atas lalu habis di 58%, bukan disebar rata: separuh bawah frame, tempat nama raksasa dan punggung gunung, dibiarkan bersih. `frontend/scripts/check-hero.mjs` mengambil sampel piksel asli di belakang teks untuk ketiga foto dan gagal di bawah 4.5.
+Scrim di lapisan 2 memakai `mix-blend-mode: multiply` dengan warna `langit-hero`. Awan putih berubah jadi langit biru, bukan abu-abu, dan tidak ada piksel di belakang teks yang bisa lebih terang dari warna itu. Scrim penuh sampai 36% tinggi hero lalu habis di 62%, jadi separuh bawah foto bersih. `frontend/scripts/check-hero.mjs` mengambil sampel piksel asli di belakang teks untuk ketiga foto dan gagal di bawah 4.5.
 
-Saat scroll, tiap lapisan bergerak dengan kecepatan berbeda. Ada kabut tipis yang bergeser pelan.
+Di bawah scrim ada satu lapisan `mix-blend-mode: color` dengan warna yang sama, supaya langit kuning tidak berubah hijau.
+
+Nama dua kata seperti RAJA AMPAT ditulis satu baris dengan huruf lebih kecil di layar 640px ke atas (`nama-panjang`), karena dua baris ukuran penuh akan menabrak tombol.
+
+Saat scroll, foto dan nama tempat bergerak dengan kecepatan berbeda: kamera maju ke dalam lembah dan nama tempatnya rebah ke belakang. Di komputer, pemandangan dan nama ikut menoleh ke arah mouse. Saat halaman dibuka atau tempat diganti, hurufnya berdiri satu per satu. Ada kabut tipis di kaki huruf dan kawanan burung di langit (`hero-hidup.tsx`); burungnya gelap supaya teks di depannya tetap lolos kontras.
 
 Teks:
 
@@ -135,11 +146,28 @@ Teks:
 >
 > **Tombol utama:** Mulai rencanain
 >
-> **Tombol kedua:** Lihat cara kerjanya
+> **Tombol kedua:** Cari tempat jalan-jalan
 
-**Pemilih tempat.** Tiga pilihan di kanan bawah: Bromo, Bandung, Raja Ampat. Memilih satu akan mengganti nama raksasa dan pemandangannya. Tidak berganti otomatis. Muat gambar pilihan lain setelah halaman selesai dimuat.
+**Pemilih tempat.** Tiga pilihan di kanan bawah: Bandung, Bromo, Raja Ampat. Yang pertama tampil adalah Bandung, karena paling hijau. Memilih satu akan mengganti nama raksasa dan pemandangannya. Tidak berganti otomatis. Muat gambar pilihan lain setelah halaman selesai dimuat.
 
 H1 adalah kalimat di atas, bukan nama tempat.
+
+### 06.30 · Jelajah
+
+> **H2:** Dari laut ke gunung, berangkat dari Jakarta atau Bandung.
+>
+> Makin ke kanan makin tinggi. Klik tempatnya buat lihat ceritanya, letaknya di Google Maps, dan langsung bikin trip ke sana.
+
+Visual: tempat wisata alam berdiri di satu panorama yang bisa digeser, satu panorama per kota asal. Jakarta punya 33 tempat, dari Kepulauan Seribu sampai puncak Gunung Gede. Bandung punya 23, dari Sanghyang Kenit sampai Gunung Papandayan. Tanah di bawah tiap tempat digambar dari ketinggian aslinya. Ada saringan jenis, tombol "Pilihin dong", dan tiga tampilan: Panorama, Peta, dan Daftar. Datanya di `tempat.ts` (Jakarta) dan `bandung.ts` di `frontend/src/features/jelajah/`; daftar kotanya di `kota.ts`.
+
+- Jarak dihitung dari patokan tiap kota: Monas untuk Jakarta, Gedung Sate untuk Bandung. Saringan hanya menawarkan jenis yang ada di kota itu, jadi Bandung tidak punya "Laut".
+- **Peta** memakai MapLibre dan OpenFreeMap. Librarynya baru dimuat setelah tombol Peta ditekan.
+- **Galeri** di kartu detail: sampai empat foto per tempat, dipilih lewat gambar kecil di bawahnya. Datanya di `galeri.ts`. Kreditnya mengikuti foto yang sedang tampil.
+- **Google Maps** disematkan di kartu detail, dan baru dihubungi setelah pengunjung memintanya. Foto, rating, dan ulasan Google tidak disalin, karena syaratnya melarang. Satu-satunya pengecualian, atas permintaan pemilik proyek: jumlah ulasan tiga tempat di bagian 08.00, ditulis dengan tangan.
+- Setiap tempat wajib punya foto berlisensi bebas yang sudah dilihat dan benar lokasinya, plus kreditnya.
+- "Bikin trip ke sini" membuka form trip baru yang sudah terisi, lewat halaman masuk kalau perlu.
+
+`frontend/scripts/check-jelajah.mjs` menjalani semuanya di 375px dan 1440px.
 
 ### 08.00 · Pilih tempat
 
@@ -149,21 +177,35 @@ H1 adalah kalimat di atas, bukan nama tempat.
 
 Suasana: hutan dan air terjun pagi hari.
 
-Visual: tiga kartu tempat besar yang **bisa diklik pengunjung**. Klik menambah suara dan avatar. Kartu dengan suara terbanyak naik sedikit dan mendapat tanda `matahari`. Beri label "Coba klik".
+Visual: tiga pulau 3D di satu laut, yang **bisa dipilih pengunjung**. Foto tempatnya berdiri di atas pulau, dan nama, avatar, jumlah suara, serta tombolnya ada di sisi depan pulau. Tiap suara mengangkat pulaunya 16px dari air, jadi tinggi pulau adalah hasil votingnya. Pulau dengan suara terbanyak mendapat tanda `matahari` "Unggul".
 
-Isinya sekarang Pulau Padar, Nusa Penida, dan Borobudur. Sebelumnya tiga tempat di Bandung, tapi foto berlisensi yang ada bukan tempat-tempat itu, dan menaruh foto Padar di kartu bernama "Kawah Putih" persis yang dilarang di bagian "Yang dilarang di landing page". Jadi daftarnya mengikuti foto, bukan sebaliknya. Kalau nanti ada foto Bandung yang jelas lisensinya, ganti saja: kartunya tidak terikat tempat tertentu.
+- 3D-nya CSS murni (`perspective` dan `preserve-3d`), bukan library: anggaran 180 KB di bagian ini tidak cukup untuk itu. Sisi depan pulau selalu tegak lurus ke pembaca, supaya teksnya tajam.
+- Foto miring mengikuti mouse. Di HP pulaunya digeser ke samping, dan sudut pandangnya berubah sambil digeser.
+- Hiasan tiap pulau berbeda: rumput dan pinus, kelapa, atau menara candi (`pulau-voting.tsx`).
+- Saat `prefers-reduced-motion` aktif, foto tidak miring dan ombaknya diam.
 
-Pemenang voting ini adalah tempat yang dipakai di bagian 11.30, supaya satu halaman menceritakan satu perjalanan: tempat yang menang masuk ke itinerary.
+`frontend/scripts/check-voting.mjs` menjalani semuanya di 375px dan 1440px.
+
+Isinya Kebun Raya Bogor, Candi Prambanan, dan Tanah Lot: kebun, candi, dan pantai dengan ulasan Google Maps terbanyak dari 27 tempat yang dicek 25 Des 2026 (`docs/CREDITS.md`). Jumlah ulasannya tertulis di pulau, dibulatkan ke bawah ("111 ribu+"), dengan tanggal cek dan link ke Google Maps. Angkanya disalin dengan tangan, jadi perlu dicek ulang berkala. Suara awalnya mengikuti urutan yang sama, jadi pulau tertinggi adalah yang paling banyak diulas.
+
+Bagian 11.30 memakai contoh sendiri di Nusa Penida, karena peta gambarnya memang pulau itu.
 
 ### 11.30 · Susun rute
 
 > **H2:** Dari daftar tempat jadi rencana harian.
 >
-> Geser untuk mengatur urutan. Petanya ikut berubah.
+> Geser petanya sampai ke ujung Indonesia, lalu klik tempatnya buat lihat detailnya.
 
 Suasana: pesisir siang hari yang terang.
 
-Visual: itinerary satu hari di kiri, peta bergaya ilustrasi di kanan. Garis di peta tergambar mengikuti scroll dan menyentuh pin satu per satu. Pin yang tersentuh menyorot item di daftar. Pakai SVG, jangan muat library peta di landing page.
+Visual: itinerary satu hari di kiri, peta Nusa Penida di kanan, dengan garis pantai, jalan, dan letak tempat yang sebenarnya. Garis di peta tergambar mengikuti scroll dan menyentuh pin satu per satu. Pin yang tersentuh menyorot item di daftar. Ada dua peta di bingkai yang sama:
+
+- **Peta gambar** (SVG dari data OpenStreetMap, dibuat `frontend/scripts/buat-peta.mjs`) tampil lebih dulu, dan tetap dipakai di perangkat tanpa WebGL2.
+- **Peta asli** (MapLibre dan OpenFreeMap, `peta-rute.tsx`) menutupinya setelah pengunjung berhenti di bagian ini sekitar 0,7 detik. Bisa digeser dan diperbesar, dengan tombol "Indonesia" dan "Rute hari ini". Dari jauh terlihat tujuan di seluruh Indonesia dan tempat-tempat bagian Jelajah yang dikelompokkan. Klik pin menampilkan detailnya. Penandanya foto bundar tempatnya, seperti foto profil; warna cincinnya menurut jenis tempat (laut, danau, air terjun, hutan, gunung). Kelompok memakai foto salah satu isinya dan lencana jumlah. Fotonya baru diunduh saat penandanya terlihat (`potret-peta.ts`).
+
+Library petanya di luar anggaran 180 KB, karena tidak diunduh oleh pengunjung yang hanya lewat. `frontend/scripts/check-rute.mjs` memeriksa itu.
+
+ Tempat wisata lain ikut ditandai, dan tiap tempat punya foto berlisensi bebas beserta kreditnya, serta link ke Google Maps. Atribusi OpenStreetMap wajib tampil. Keduanya berada di satu lembar `awan` di atas foto teluk.
 
 ### 15.00 · Bagi biaya
 
@@ -171,9 +213,9 @@ Visual: itinerary satu hari di kiri, peta bergaya ilustrasi di kanan. Garis di p
 >
 > Catat sekali, PlanTrip yang hitung pembagiannya.
 
-Suasana: warung di tepi sawah pada sore hari.
+Suasana: danau di antara bukit hijau pada sore hari.
 
-Visual: satu struk **Rp300.000** yang terpecah menjadi tiga bagian Rp100.000. Lalu muncul hasilnya: "Budi bayar Andi Rp100.000" dan "Citra bayar Andi Rp100.000".
+Visual: struk **Rp300.000** berdiri miring di meja kayu di tepi danau, dan uangnya jadi dua belas koin yang terbagi ke tumpukan tiap orang. Awalnya tiga orang, masing-masing Rp100.000, dengan hasil "Budi ke Andi" dan "Citra ke Andi" di struk. **Pengunjung bisa mengklik orangnya** untuk ikut atau tidak: koin berpindah dan utangnya dihitung ulang, selalu pas dengan total. Orang terakhir tidak bisa keluar.
 
 ### 17.45 · Siap berangkat
 
@@ -181,7 +223,7 @@ Visual: satu struk **Rp300.000** yang terpecah menjadi tiga bagian Rp100.000. La
 
 Suasana: senja di pantai.
 
-Visual: tata letak seperti isi tas yang digelar di atas kain, bukan grid tiga kartu seragam. Isinya tiket, checklist yang tercentang, dan usulan dari AI.
+Visual: tas terbuka dengan tiga benda yang nongol dari dalamnya: tiket kapal, checklist, dan usulan dari AI, masing-masing dengan bentuk dan warna sendiri. Bendanya miring 3D dan tegak saat disentuh. Checklist bisa dicentang sampai stempel "Siap jalan!" turun, dan usulan bisa dimasukkan ke rute. Semuanya tanpa JavaScript: checkbox asli dan CSS.
 
 Hanya tampilkan fitur yang sudah jadi. Kalau tiket atau AI belum rilis, beri label "Segera".
 
@@ -191,7 +233,9 @@ Hanya tampilkan fitur yang sudah jadi. Kalau tiket atau AI belum rilis, beri lab
 >
 > **Tombol:** Bikin trip pertama
 
-Suasana: api unggun, siluet pegunungan, dan langit berbintang. Footer menyatu dengan pemandangan malam.
+Suasana: lautan awan di bawah gunung saat senja, yang menggelap jadi langit berbintang. Foto senjanya tidak memuat teks. Di bawah tombolnya ada kemah malam: bulan, bintang, tenda, api unggun, dan mobil yang berangkat (`kemah.tsx`, SVG dan CSS tanpa JavaScript). Footer adalah tanah tempat kemah itu berdiri (`tanah`).
+
+`frontend/scripts/check-akhir.mjs` mencoba bagian 15.00 sampai 19.30.
 
 ### Yang dilarang di landing page
 
@@ -202,7 +246,7 @@ Suasana: api unggun, siluet pegunungan, dan langit berbintang. Footer menyatu de
 
 ### Ukuran layar kecil
 
-- Hero tetap berlapis, tapi cukup 3 lapisan.
+- Hero memakai lapisan yang sama dengan desktop.
 - Nama tempat memenuhi lebar layar. "RAJA AMPAT" ditulis dalam dua baris.
 - Kartu voting digeser ke samping dengan kartu berikutnya sedikit terlihat.
 - Peta berada di atas, daftar di bawahnya.
@@ -224,18 +268,25 @@ Lapisan hero butuh gambar dengan latar transparan. Sebelum asetnya ada, pakai be
 
 ## 8. Tampilan aplikasi
 
-Aplikasi lebih tenang dari landing page: latar `kabut`, kartu `awan`, foto hanya di sampul trip dan kartu tempat.
+Aplikasi lebih tenang dari landing page: latar `kabut`, kartu `awan`, foto hanya di halaman masuk, sampul trip, dan kartu tempat.
 
 | Halaman | Isi |
 |---|---|
-| Daftar trip | Kartu bersampul, hitung mundur, avatar anggota |
+| Masuk | Foto Nusa Penida di kiri, form putih di kanan dengan tombol `langit-hero`. Di bawah 1024px fotonya jadi pita di atas |
+| Beranda | Halaman pertama setelah masuk. Sampul trip terdekat selebar layar dengan bukit di depannya dan sapaan di panel `rimba`. Di bawahnya agenda berikutnya, persiapan, kalender, perkiraan biaya, tiga trip lain, dan ide tujuan yang mengisi form trip baru |
+| Daftar trip | Semua trip: kartu bersampul, hitung mundur, avatar anggota, saringan |
+| Ringkasan trip | Sampul, agenda berikutnya, persiapan, biaya per kategori, siapa saja yang ikut |
 | Itinerary | Daftar per hari di kiri, peta menetap di kanan |
 | Voting | Kartu tempat besar, jumlah suara, siapa yang memilih |
 | Biaya | Target, perkiraan, terpakai, lalu saldo dan saran pembayaran |
 | Checklist | Tab Bersama dan Pribadi |
 | Dokumen | Daftar file, dikelompokkan per hari |
 
-Navigasi: sidebar di desktop, bar bawah berisi maksimal 5 menu di HP. Di HP, itinerary dan peta memakai tombol pengalih.
+Navigasi utama (Beranda, Trip saya, Halaman depan) ada di header; di HP jadi bar bawah. Di landing page, tombol masuk berubah jadi "Ke beranda" untuk yang sudah masuk. Di dalam trip: sidebar di desktop, bar bawah berisi maksimal 5 menu di HP. Di HP, itinerary dan peta memakai tombol pengalih.
+
+Teks di samping sampul selalu berada di atas blok `rimba` atau `awan`, tidak pernah langsung di atas foto, karena pemilik trip bebas memilih sampulnya.
+
+Menu hanya memuat fitur yang sudah jadi. Voting, Biaya, dan lainnya ditambahkan saat tugasnya selesai.
 
 ### Keadaan khusus
 

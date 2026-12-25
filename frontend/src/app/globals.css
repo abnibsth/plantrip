@@ -6,16 +6,16 @@
   /* --- Colours (docs/DESIGN.md section 2) --------------------------------
      Every pair used in the UI is verified against WCAG AA (4.5:1):
        tinta on kabut 14.69   tinta on awan   16.38   batu on kabut  5.75
-       tinta on fajar  7.05   tinta/matahari 10.65   awan on rimba 10.67
+       tinta on tunas  9.70   tinta/matahari 11.89   awan on rimba 10.67
        awan on laut    5.58   awan on daun    4.94   awan on bahaya 6.00
        laut on kabut   5.00   bahaya/kabut    5.38   kabut on malam 15.07
-     White on fajar is only 2.32, so fajar always carries tinta text. */
+     White on tunas is only 1.69, so tunas always carries tinta text. */
   --color-malam: #0b2027;
   --color-rimba: #14463b;
   --color-daun: #3e7d4f;
   --color-laut: #0f7285;
-  --color-fajar: #ff8a5b;
-  --color-matahari: #ffc857;
+  --color-tunas: #8edb5c;
+  --color-matahari: #ffd93d;
   --color-kabut: #eef4f0;
   --color-awan: #ffffff;
   --color-tinta: #10231f;
@@ -27,27 +27,36 @@
      from the previous stop to the next, so the whole page is one gradient.
 
      scripts/check-langit.mjs samples every text colour across every blend and
-     fails below AA 4.5. Two findings are baked into these values: the
-     afternoon stop stays light, because batu over a full fajar sky is 2.76;
-     and the dusk-to-night strip carries no text at all, because nothing is
-     readable across the whole of it. */
-  /* The hero's own sky, 05.12, from night at the top to sunrise at the
-     horizon. Separate from the page sky below: this one is five stops inside
-     one screen, not a blend between two sections. */
-  --color-subuh-atas: #1b3a4b;
-  --color-subuh-tengah: #3e6277;
-  --color-subuh-bawah: #c9765a;
+     fails below AA 4.5. Every stop is a light tint taken from the photographs
+     (leaf, lagoon, evening sky), so tinta and batu both read on all of them. The
+     dusk-to-night strip carries no text at all, because nothing is readable
+     across the whole of it. */
+  /* The hero's scrim. It is multiplied over the photo rather than painted on
+     it, so white cloud turns into deep blue sky instead of grey, and no pixel
+     behind the text can end up lighter than this colour. */
+  --color-langit-hero: #11759b;
 
-  /* The illustrated map's paper, lighter than kabut so the awan cards over it
-     still read as cards. */
-  --color-peta: #e7f0ec;
+  /* Scenery only: the illustrated map and other decoration. None of these is
+     dark enough to carry text on a light surface. */
+  --color-toska: #5cc4bf;
+  --color-pucuk: #a9d18e;
+  --color-pasir: #f3e3c3;
 
-  --color-langit-fajar: #ffe9dc;
+  /* Google's own logo colours. Only for the G on the sign-in button. */
+  --color-google-biru: #4285f4;
+  --color-google-hijau: #34a853;
+  --color-google-kuning: #fbbc05;
+  --color-google-merah: #ea4335;
+
+  --color-langit-fajar: #e2f2e1;
   --color-langit-pagi: #eef4f0;
-  --color-langit-siang: #d8eaf0;
-  --color-langit-sore: #ede4da;
-  --color-langit-senja: #ff8a5b;
+  --color-langit-siang: #d5eef2;
+  --color-langit-sore: #e6f2df;
+  --color-langit-senja: #dfe9f6;
   --color-langit-malam: #0b2027;
+  /* The meadow at night, under the camp and the footer. kabut on it is 12.6,
+     and still 8.3 at 80%. */
+  --color-tanah: #0f2f2a;
 
   /* --- Typography (section 3) ------------------------------------------- */
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
@@ -85,6 +94,140 @@
   --ease-masuk: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-toast-in: toast-in 200ms var(--ease-masuk);
   --animate-dialog-in: dialog-in 200ms var(--ease-masuk);
+
+  /* Clouds over the panorama. Durations are set per cloud. */
+  --animate-awan: awan 45s ease-in-out infinite alternate;
+
+  @keyframes awan {
+    to {
+      transform: translateX(90px);
+    }
+  }
+
+  /* The voting scene: swell, and the leaves a vote throws up. */
+  --animate-ombak: ombak 5s ease-in-out infinite alternate;
+  --animate-letup: letup 800ms var(--ease-masuk) both;
+
+  @keyframes ombak {
+    to {
+      transform: translateX(4%);
+    }
+  }
+
+  @keyframes letup {
+    from {
+      opacity: 1;
+      transform: rotate(var(--arah)) translateX(0) scale(0.4);
+    }
+    to {
+      opacity: 0;
+      transform: rotate(var(--arah)) translateX(var(--jauh)) scale(1.4) rotate(200deg);
+    }
+  }
+
+  /* The hero: birds, their wings, and mist. */
+  --animate-terbang: terbang 38s linear -19s infinite;
+  --animate-kepak: kepak 460ms ease-in-out infinite alternate;
+  --animate-kabut: kabut 23s ease-in-out infinite alternate;
+
+  @keyframes terbang {
+    from {
+      transform: translate(-8%, 60px);
+    }
+    to {
+      transform: translate(112%, -70px);
+    }
+  }
+
+  @keyframes kepak {
+    to {
+      transform: scaleY(-0.7);
+    }
+  }
+
+  @keyframes kabut {
+    from {
+      translate: -7% 0;
+    }
+    to {
+      translate: 7% 0;
+    }
+  }
+
+  /* Packing: the boat on the ticket. */
+  --animate-oleng: oleng 2.6s ease-in-out infinite alternate;
+
+  @keyframes oleng {
+    from {
+      transform: translateY(2px) rotate(-5deg);
+    }
+    to {
+      transform: translateY(-3px) rotate(5deg);
+    }
+  }
+
+  /* The camp at the end of the page. */
+  --animate-kelip: kelip 3.4s ease-in-out infinite alternate;
+  --animate-meteor: meteor 9s ease-in infinite;
+  --animate-bara: bara 1.7s ease-in-out infinite alternate;
+  --animate-api: api 420ms ease-in-out infinite alternate;
+  --animate-percik: percik 3.3s ease-out infinite;
+  --animate-jalan: jalan 17s linear infinite;
+
+  @keyframes kelip {
+    to {
+      opacity: 0.15;
+    }
+  }
+
+  @keyframes meteor {
+    0%,
+    86% {
+      opacity: 0;
+      transform: rotate(-28deg) translateX(0);
+    }
+    89% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(-28deg) translateX(-26rem);
+    }
+  }
+
+  @keyframes bara {
+    from {
+      opacity: 0.65;
+      transform: scale(0.94);
+    }
+  }
+
+  @keyframes api {
+    from {
+      transform: scale(1.06, 0.88) skewX(3deg);
+    }
+    to {
+      transform: scale(0.94, 1.08) skewX(-3deg);
+    }
+  }
+
+  @keyframes percik {
+    to {
+      opacity: 0;
+      transform: translate(14px, -90px);
+    }
+  }
+
+  /* With reduced motion the car is simply parked in view: globals.css ends the
+     animation, and this puts it back where it stands without one. */
+  @keyframes jalan {
+    from {
+      transform: translateX(-22rem);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
 
   @keyframes toast-in {
     from {
@@ -164,6 +307,8 @@
       --maju: 0 !important;
       --tampil: 1 !important;
       --gambar: 1 !important;
+      --miring-x: 0 !important;
+      --miring-y: 0 !important;
     }
   }
 }
@@ -178,7 +323,6 @@
      multiples left the name sitting underneath the place picker. */
   --nama-bawah: calc(2.39 * var(--text-hero));
   --punggung-naik: calc(0.49 * var(--text-hero));
-  --rumput: calc(1 * var(--text-hero));
 
   @media (width >= 40rem) {
     /* The floor matters. Between roughly 700px and 1200px --text-hero is
@@ -187,12 +331,21 @@
        7rem clears the picker; the multiple takes over on wide screens. */
     --nama-bawah: max(7rem, calc(0.55 * var(--text-hero)));
     --punggung-naik: calc(0.28 * var(--text-hero));
-    --rumput: calc(0.42 * var(--text-hero));
   }
 
   /* The ridge is always defined relative to the name, never independently,
      so the crop cannot drift apart from it. */
   --punggung: calc(var(--nama-bawah) + var(--punggung-naik));
+}
+
+/* For a two-word name in the hero. On a phone it breaks onto two lines; wider
+   than that it stays on one, at a size that fits, because two lines at full
+   size climb into the buttons. It resets --text-hero itself, so hero-geom
+   scales with it and the crop keeps its proportions. */
+@utility nama-panjang {
+  @media (width >= 40rem) {
+    --text-hero: clamp(4.5rem, 13vw, 12.5rem);
+  }
 }
 
 /* --- Scroll-linked motion on the landing page -------------------------------
@@ -261,6 +414,493 @@
 
 @utility tampil {
   --tampil: 1;
+}
+
+/* --- The hero, alive ---------------------------------------------------------
+   Scrolling flies the camera into the valley, and the mouse looks around in it.
+   Both read numbers the reduced-motion block pins to 0. The photo is always a
+   little larger than its frame, so looking around never shows an edge. */
+.kamera {
+  transform-origin: 50% 78%;
+  transform: translate3d(calc(var(--miring-x, 0) * -3%), calc(var(--miring-y, 0) * -2%), 0) scale(calc(1.045 + var(--maju) * 0.4));
+  transition: transform 500ms var(--ease-masuk);
+  animation: kamera-masuk 2.2s var(--ease-masuk) backwards;
+}
+
+@keyframes kamera-masuk {
+  from {
+    transform: scale(1.18);
+  }
+}
+
+/* The name turns with the mouse and leans back as the camera passes it. */
+.nama-hero {
+  transform: perspective(1100px) translate3d(calc(var(--miring-x, 0) * 34px), 0, 0) rotateY(calc(var(--miring-x, 0) * 14deg)) rotateX(calc(var(--maju) * 48deg)) scale(calc(1 + var(--maju) * var(--mendekat, 0)));
+  transform-origin: 50% 100%;
+  transition: transform 500ms var(--ease-masuk);
+}
+
+/* On a phone the name already spans the screen, so there it only leans. */
+@media (width >= 40rem) {
+  .nama-hero {
+    --mendekat: 0.25;
+  }
+}
+
+.huruf {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: huruf-berdiri 900ms var(--ease-masuk) calc(150ms + var(--i) * 70ms) backwards;
+}
+
+@keyframes huruf-berdiri {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateY(18%) rotateX(-88deg);
+  }
+}
+
+.teks-hero > * {
+  animation: teks-naik 700ms var(--ease-masuk) backwards;
+
+  &:nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  &:nth-child(4) {
+    animation-delay: 280ms;
+  }
+}
+
+@keyframes teks-naik {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+.kabut-hero {
+  opacity: 0.42;
+  background:
+    radial-gradient(closest-side, var(--color-awan), transparent) 4% 40% / 38% 80% no-repeat,
+    radial-gradient(closest-side, var(--color-kabut), transparent) 48% 80% / 46% 62% no-repeat,
+    radial-gradient(closest-side, var(--color-awan), transparent) 96% 30% / 34% 90% no-repeat;
+}
+
+/* --- Scroll-driven motion ----------------------------------------------------
+   Everything here is tied to the scroll position by the browser itself, so it
+   costs no JavaScript and runs backwards when the reader scrolls back. Browsers
+   without scroll timelines, and readers who asked for less motion, get the
+   finished page: the base styles are the end state.
+
+   Ranges end by the time a block is halfway up the screen, so nothing is still
+   turning when somebody reaches for it. */
+.kata {
+  display: inline-block;
+}
+
+.jejak {
+  display: none;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Named, because some children sit inside a box that clips, and a plain
+       view() would follow that box instead of the page. */
+    .bagian {
+      view-timeline: --bagian;
+    }
+
+    h2:has(> .kata) {
+      view-timeline: --judul;
+    }
+
+    .kata {
+      transform-origin: 50% 100%;
+      animation: kata-berdiri linear both;
+      animation-timeline: --judul;
+      animation-range: cover calc(4% + var(--i) * 2.5%) cover calc(22% + var(--i) * 2.5%);
+    }
+
+    .masuk-3d {
+      transform-origin: 50% 0;
+      animation: masuk-3d linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50vh;
+    }
+
+    .pemandangan {
+      animation: pemandangan linear both;
+      animation-timeline: view();
+    }
+
+    .terbit {
+      animation: terbit ease-out both;
+      animation-timeline: --bagian;
+      animation-range: entry 0% entry 100%;
+    }
+
+    @media (width >= 40rem) {
+      .pulau {
+        animation: pulau-muncul ease-out both;
+        animation-timeline: --bagian;
+        animation-range: entry calc(30% + var(--i) * 12%) entry calc(80% + var(--i) * 12%);
+      }
+    }
+
+    .jejak {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 101;
+      display: block;
+      height: 4px;
+      pointer-events: none;
+
+      & div {
+        height: 100%;
+        background: var(--color-tunas);
+        transform-origin: 0 50%;
+        animation: jejak-garis linear both;
+        animation-timeline: scroll(root);
+      }
+
+      & svg {
+        position: absolute;
+        top: -5px;
+        left: 0;
+        width: 100%;
+        height: 18px;
+        fill: var(--color-matahari);
+        stroke: var(--color-rimba);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+        overflow: visible;
+        animation: jejak-pesawat linear both;
+        animation-timeline: scroll(root);
+      }
+    }
+  }
+}
+
+@keyframes kata-berdiri {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateY(60%) rotateX(-85deg);
+  }
+}
+
+@keyframes masuk-3d {
+  from {
+    opacity: 0.3;
+    transform: perspective(1400px) translateY(90px) rotateX(-24deg) scale(0.88);
+  }
+}
+
+@keyframes pemandangan {
+  from {
+    transform: scale(1.35);
+  }
+}
+
+@keyframes terbit {
+  from {
+    translate: 0 var(--dari);
+  }
+}
+
+@keyframes pulau-muncul {
+  from {
+    translate: 0 85%;
+  }
+}
+
+@keyframes jejak-garis {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes jejak-pesawat {
+  from {
+    transform: translateX(-24px);
+  }
+  to {
+    transform: translateX(calc(100% - 18px));
+  }
+}
+
+/* A photo that turns toward the pointer. --miring-x and --miring-y run from
+   -0.5 to 0.5 across the island it stands on; vote-cards.tsx writes them. */
+@utility kartu-miring {
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transform: rotateY(calc(var(--miring-x, 0) * 34deg)) rotateX(calc(var(--miring-y, 0) * -16deg));
+  transition: transform 200ms var(--ease-masuk);
+}
+
+/* The light sliding over it as it turns. */
+@utility kilau {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    color-mix(in oklab, var(--color-awan) 38%, transparent) 50%,
+    transparent 60%
+  );
+  transform: translateX(calc(var(--miring-x, -0.9) * 100%));
+  transition: transform 200ms var(--ease-masuk);
+}
+
+/* The receipt: tilted paper with a torn lower edge. It leans with the pointer
+   through the same two numbers as kartu-miring. */
+.struk {
+  transform: rotateY(calc(9deg + var(--miring-x, 0) * 16deg)) rotateX(calc(4deg + var(--miring-y, 0) * -10deg)) rotateZ(-2deg);
+  transition: transform 200ms var(--ease-masuk);
+  mask:
+    conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) 50% 100% / 16px 100%;
+}
+
+/* The table top, in planks. */
+.papan {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 118px, color-mix(in oklab, var(--color-rimba) 45%, transparent) 118px 121px),
+    linear-gradient(180deg, color-mix(in oklab, var(--color-pasir) 70%, var(--color-rimba)), var(--color-pasir));
+}
+
+/* One coin, seen from the same height as the table. --ada says whether it is in
+   this person's stack; it drops in from above and leaves the same way. */
+@utility koin {
+  position: absolute;
+  inset-inline: 0;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in oklab, var(--color-matahari) 84%, var(--color-bahaya));
+  background: var(--color-matahari);
+  box-shadow:
+    0 5px 0 color-mix(in oklab, var(--color-matahari) 76%, var(--color-bahaya)),
+    0 10px 0 color-mix(in oklab, var(--color-matahari) 66%, var(--color-bahaya));
+  opacity: calc(var(--tampil) * var(--ada));
+  transform: translateY(calc((1 - var(--tampil) * var(--ada)) * -64px));
+  transition:
+    opacity 260ms var(--ease-masuk) var(--tunda, 0ms),
+    transform 420ms var(--ease-masuk) var(--tunda, 0ms);
+}
+
+/* Something sticking out of the bag. --pose is how it leans at rest; pointing
+   at it or working in it stands it up straight. */
+.benda {
+  transform: var(--pose, none);
+  transform-origin: 50% 100%;
+  transition: transform 350ms var(--ease-masuk);
+
+  &:is(:hover, :focus-within) {
+    transform: translateY(-14px) translateZ(60px);
+  }
+}
+
+/* Rises out of the bag as the section scrolls in. Browsers without scroll
+   timelines show it already packed. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
+    .benda {
+      animation: keluar-tas linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 90%;
+    }
+  }
+}
+
+@keyframes keluar-tas {
+  from {
+    translate: 0 45%;
+  }
+}
+
+/* A place on the map. MapLibre positions these by their own transform, so the
+   button itself must never be transformed: the pin is drawn inside it. */
+.pin-peta {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  min-width: 44px;
+  height: 44px;
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--color-awan);
+    border-radius: 50% 50% 50% 0;
+    background: var(--color-laut);
+    box-shadow: 0 1px 3px rgb(16 35 31 / 0.4);
+    rotate: -45deg;
+  }
+
+  & span {
+    position: absolute;
+    bottom: 32px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--color-awan);
+    color: var(--color-tinta);
+    font: 700 var(--text-small) / 1.5 var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    z-index: 2;
+
+    & span {
+      opacity: 1;
+    }
+  }
+
+  &[aria-pressed="true"] {
+    z-index: 1;
+
+    &::after {
+      background: var(--color-matahari);
+    }
+
+    & span {
+      background: var(--color-rimba);
+      color: var(--color-awan);
+    }
+  }
+}
+
+/* With a photo it is a round portrait on a small stem. */
+.pin-peta[data-foto] {
+  height: 56px;
+
+  & img {
+    grid-area: 1 / 1;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 7px;
+    border: 3px solid var(--color-awan);
+    border-radius: 50%;
+    outline: 3px solid var(--color-laut);
+    outline-offset: -1px;
+    background: var(--color-toska);
+    object-fit: cover;
+    box-shadow: 0 6px 10px rgb(16 35 31 / 0.35);
+  }
+
+  &:not([data-nomor])::after {
+    grid-area: 1 / 1;
+    align-self: end;
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 0 0 0 3px;
+    z-index: -1;
+  }
+
+  & span {
+    bottom: 60px;
+  }
+
+  &[aria-pressed="true"] img {
+    outline-color: var(--color-matahari);
+  }
+}
+
+/* On a phone the whole country is narrower than eight portraits. */
+@media (width < 40rem) {
+  [data-jauh] .pin-peta[data-foto] img {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* Shows its name without being pointed at, where there is room for it. */
+@media (width >= 40rem) {
+  .pin-peta[data-label] span {
+    opacity: 1;
+  }
+}
+
+/* A numbered stop. It turns matahari once the route has reached it. */
+.pin-peta[data-nomor] {
+  align-content: center;
+
+  &::after {
+    content: attr(data-nomor);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--color-rimba);
+    border-radius: 50%;
+    background: var(--color-awan);
+    color: var(--color-tinta);
+    font: 700 var(--text-small) / 1 var(--font-sans);
+    rotate: none;
+  }
+
+  &[data-sampai]::after {
+    background: var(--color-matahari);
+  }
+
+  &[aria-pressed="true"]::after {
+    outline: 4px solid var(--color-awan);
+  }
+
+  /* The stops are close together, so a chosen one names itself in the panel
+     instead of covering its neighbours. */
+  & span {
+    bottom: 42px;
+  }
+
+  &[aria-pressed="true"]:not(:hover, :focus-visible) span {
+    opacity: 0;
+  }
+
+  /* On a phone the stops nearly touch, so there the number is the whole pin. */
+  &[data-foto] {
+    height: 44px;
+
+    & img {
+      display: none;
+    }
+  }
+}
+
+@media (width >= 40rem) {
+  .pin-peta[data-nomor][data-foto] {
+    & img {
+      display: block;
+      margin: 0;
+      outline-color: var(--color-rimba);
+    }
+
+    &[data-sampai] img {
+      outline-color: var(--color-matahari);
+    }
+
+    &::after {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 24px;
+      height: 24px;
+    }
+  }
+}
+
+.maplibregl-ctrl-group button {
+  width: 44px !important;
+  height: 44px !important;
 }
 
 @utility tabular {

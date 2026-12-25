@@ -5,11 +5,11 @@ import { cn } from "@/lib/cn";
 export type ButtonVariant = "utama" | "kedua" | "halus" | "bahaya";
 export type ButtonSize = "sedang" | "besar";
 
-/* docs/DESIGN.md section 2: fajar always carries tinta text, because white on
-   fajar is only 2.32:1. Orange is for the single most important action on a
+/* docs/DESIGN.md section 2: tunas always carries tinta text, because white on
+   tunas is only 1.69:1. Bright green is for the single most important action on a
    screen, so `utama` is deliberately the variant you reach for least often. */
 const VARIANTS: Record<ButtonVariant, string> = {
-  utama: "bg-fajar text-tinta hover:brightness-95 active:brightness-90",
+  utama: "bg-tunas text-tinta hover:brightness-95 active:brightness-90",
   kedua: "bg-rimba text-awan hover:bg-rimba/90 active:bg-rimba/95",
   halus:
     "bg-transparent text-tinta border border-batu/30 hover:bg-tinta/5 active:bg-tinta/10",

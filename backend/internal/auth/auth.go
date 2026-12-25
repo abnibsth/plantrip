@@ -44,7 +44,7 @@ const (
 )
 
 // DefaultNext is where a sign-in lands when no safe destination was asked for.
-const DefaultNext = "/trips"
+const DefaultNext = "/beranda"
 
 // Errors the HTTP layer maps to status codes.
 var (

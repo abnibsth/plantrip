@@ -3,6 +3,20 @@ import type { components } from "./schema.gen";
 /** Every type here comes from backend/openapi.yaml via `make gen`. */
 export type User = components["schemas"]["User"];
 export type Health = components["schemas"]["Health"];
+export type Trip = components["schemas"]["Trip"];
+export type TripCreate = components["schemas"]["TripCreate"];
+export type TripUpdate = components["schemas"]["TripUpdate"];
+export type TripRole = components["schemas"]["TripRole"];
+export type Timezone = components["schemas"]["Timezone"];
+export type Member = components["schemas"]["Member"];
+export type Invite = components["schemas"]["Invite"];
+export type InviteRole = components["schemas"]["InviteRole"];
+export type InviteCreated = components["schemas"]["InviteCreated"];
+export type InvitePreview = components["schemas"]["InvitePreview"];
+export type Category = components["schemas"]["Category"];
+export type ItineraryItem = components["schemas"]["ItineraryItem"];
+export type ItineraryItemCreate = components["schemas"]["ItineraryItemCreate"];
+export type ItineraryItemUpdate = components["schemas"]["ItineraryItemUpdate"];
 export type ErrorCode = components["schemas"]["ErrorCode"];
 
 /**
@@ -16,18 +30,22 @@ export class ApiProblem extends Error {
   readonly status: number;
   readonly code: ErrorCode | "jaringan";
   readonly fields: Readonly<Record<string, string>>;
+  /** The latest data, sent with a version_conflict. */
+  readonly current: unknown;
 
   constructor(
     status: number,
     code: ErrorCode | "jaringan",
     message: string,
     fields: Record<string, string> = {},
+    current?: unknown,
   ) {
     super(message);
     this.name = "ApiProblem";
     this.status = status;
     this.code = code;
     this.fields = fields;
+    this.current = current;
   }
 
   /** True when the session is missing or has expired. */
@@ -82,30 +100,45 @@ async function readProblem(response: Response): Promise<ApiProblem> {
   let code: ErrorCode | "jaringan" = "jaringan";
   let message = `Server menjawab ${response.status}.`;
   let fields: Record<string, string> = {};
+  let current: unknown;
 
   try {
     const body = (await response.json()) as components["schemas"]["Error"];
     if (body.error?.code) code = body.error.code;
     if (body.error?.message) message = body.error.message;
     if (body.error.fields) fields = body.error.fields;
+    current = body.error.current;
   } catch {
     // Keep the fallbacks above.
   }
-  return new ApiProblem(response.status, code, message, fields);
+  return new ApiProblem(response.status, code, message, fields, current);
 }
 
 export function apiGet<T>(path: string, init: RequestInit = {}): Promise<T> {
   return call<T>(path, { ...init, method: "GET" });
 }
 
-export function apiPost<T>(
+export function apiPost<T>(path: string, body?: unknown, init?: RequestInit): Promise<T> {
+  return send<T>("POST", path, body, init);
+}
+
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return send<T>("PATCH", path, body);
+}
+
+export function apiDelete(path: string): Promise<void> {
+  return send<void>("DELETE", path);
+}
+
+function send<T>(
+  method: string,
   path: string,
   body?: unknown,
   init: RequestInit = {},
 ): Promise<T> {
   return call<T>(path, {
     ...init,
-    method: "POST",
+    method,
     ...(body === undefined
       ? {}
       : {

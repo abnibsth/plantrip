@@ -1,48 +1,100 @@
 "use client";
 
-import { MapPin } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ExternalLink } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Card } from "@/components/ui";
+import type { Tempat } from "@/features/jelajah/tempat";
 import { cn } from "@/lib/cn";
 
-import { susunRute } from "./content";
+import { LISENSI, type Lisensi, susunRute, type TempatPeta } from "./content";
+import { LEBAR, TINGGI, proyeksi } from "./peta";
+import { PlacePhoto } from "./place-photo";
 import { majuRute, useProgresGulir } from "./use-progres-gulir";
 
 /**
- * Illustrated route map for the 11.30 section (docs/DESIGN.md section 6).
+ * The 11.30 section: a day's itinerary beside a map of the island it is on
+ * (docs/DESIGN.md section 6).
  *
- * The line draws itself as the section scrolls and touches each pin in turn;
- * the pin it reaches lights up the matching row in the list. Plain SVG, no map
- * library: the landing page has a 180 KB JavaScript budget and MapLibre alone
- * would eat it several times over. The real map lives in the app.
+ * There are two maps in one frame. First the real Nusa Penida, drawn from
+ * OpenStreetMap data into a static image by scripts/buat-peta.mjs. Then, once a
+ * visitor stops here, a real map that can be dragged across the country covers
+ * it (peta-rute.tsx). Its library is larger than the rest of this page, so
+ * nobody who only scrolls past downloads it, and the drawn map stays for
+ * devices that cannot run it.
+ *
+ * The line draws itself as the section scrolls and lights the matching row as
+ * it reaches each pin. Picking a pin selects its row, and the other way round.
  */
 
-const VIEW = { w: 520, h: 420 };
+const PetaRute = lazy(() => import("./peta-rute"));
 
-/** Pins in viewBox space, in the order the day visits them. */
-const PIN = [
-  { x: 108, y: 92 },
-  { x: 342, y: 176 },
-  { x: 196, y: 330 },
-];
+/** How long the map has to stay in view before the real one is fetched. */
+const DIAM_MS = 700;
 
-/** A single stroke through all three pins, with a bend between each. */
-const RUTE = `M ${PIN[0]!.x} ${PIN[0]!.y} C 210 70 260 120 ${PIN[1]!.x} ${PIN[1]!.y} C 408 250 292 252 ${PIN[2]!.x} ${PIN[2]!.y}`;
+const RUTE_ITEM = susunRute.item.map((t) => ({ ...t, ...proyeksi(t.lat, t.lng) }));
+const LAINNYA = susunRute.lainnya.map((t) => ({ ...t, ...proyeksi(t.lat, t.lng) }));
+const SEMUA: readonly TempatPeta[] = [...RUTE_ITEM, ...LAINNYA, ...susunRute.tujuan];
 
-/** Where along the stroke each pin sits, as a share of its length. */
-const PIN_DI = [0, 0.5, 1];
+const RUTE = `M ${RUTE_ITEM.map((t) => `${t.x.toFixed(1)} ${t.y.toFixed(1)}`).join(" L ")}`;
 
-export function RouteMap() {
+/** Where along the stroke each stop sits, as a share of its length. */
+const PIN_DI = (() => {
+  const jarak = RUTE_ITEM.map((t, i) =>
+    i === 0 ? 0 : Math.hypot(t.x - RUTE_ITEM[i - 1]!.x, t.y - RUTE_ITEM[i - 1]!.y),
+  );
+  const total = jarak.reduce((a, b) => a + b, 0);
+  let sejauh = 0;
+  return jarak.map((j) => (sejauh += j) / total);
+})();
+
+const posisi = (t: { x: number; y: number }) => ({
+  left: `${(t.x / LEBAR) * 100}%`,
+  top: `${(t.y / TINGGI) * 100}%`,
+});
+
+/** True once the element has been in view for a moment. */
+function useBerhentiDi(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [sudah, setSudah] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || sudah) return;
+    let t = 0;
+    const amati = new IntersectionObserver(
+      ([e]) => {
+        window.clearTimeout(t);
+        if (e!.isIntersecting) t = window.setTimeout(() => setSudah(true), DIAM_MS);
+      },
+      { threshold: 0.3 },
+    );
+    amati.observe(el);
+    return () => {
+      window.clearTimeout(t);
+      amati.disconnect();
+    };
+  }, [ref, sudah]);
+  return sudah;
+}
+
+export function RouteMap({ tempat }: { tempat: readonly Tempat[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  // How many pins the line has reached. The only part of this that needs
-  // React: the stroke itself is drawn straight from --maju in CSS.
+  // How many pins the line has reached. The stroke itself is drawn straight
+  // from --gambar in CSS and never touches React.
   const [sampai, setSampai] = useState(0);
+  const [pilihan, setPilihan] = useState<string>(RUTE_ITEM[0]!.nama);
+  const terpilih = useMemo<TempatPeta>(() => {
+    const t = tempat.find((j) => j.nama === pilihan);
+    return SEMUA.find((s) => s.nama === pilihan) ?? (t ? { ...t, catatan: t.cerita } : SEMUA[0]!);
+  }, [pilihan, tempat]);
+
+  const bingkai = useRef<HTMLDivElement>(null);
+  const muatPeta = useBerhentiDi(bingkai);
+  const [petaSiap, setPetaSiap] = useState(false);
+  const onSiap = useCallback(() => setPetaSiap(true), []);
 
   // A small lead on each pin, so it lights up as the stroke arrives rather
-  // than just after it. This callback keeps reporting real scroll position
-  // even under reduced motion, since the stylesheet cannot reach it;
-  // `aktifSampai` below is what reconciles the list with the drawn stroke.
+  // than just after it. This keeps reporting real scroll position even under
+  // reduced motion, since the stylesheet cannot reach it; `aktifSampai` below
+  // reconciles the list with the drawn stroke.
   useProgresGulir(
     ref,
     majuRute,
@@ -55,11 +107,8 @@ export function RouteMap() {
   );
 
   // With reduced motion the stroke is drawn in full from the start, so every
-  // pin has been reached by definition and the list must agree with it.
-  //
-  // matchMedia inside an effect, not a render-time hook: the stale-null read
-  // that broke this page twice came from a hook that answers one render late.
-  // This one starts false, matching the server, and corrects itself on mount.
+  // pin has been reached and the list must agree. Read in an effect: it starts
+  // false, matching the server, and corrects itself on mount.
   const [diam, setDiam] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -69,26 +118,46 @@ export function RouteMap() {
     return () => mq.removeEventListener("change", baca);
   }, []);
 
-  const aktifSampai = diam ? PIN.length : sampai;
+  const aktifSampai = diam ? RUTE_ITEM.length : sampai;
 
   return (
-    <div ref={ref} className="grid gap-6 lg:grid-cols-2">
-      <ol className="flex flex-col gap-3 lg:order-1">
-        <li className="text-small font-semibold text-batu">{susunRute.hari}</li>
-        {susunRute.item.map((item, i) => {
-          const nyala = i < aktifSampai;
-          return (
+    // One solid sheet: a photograph runs behind it, and no text may sit on that.
+    <div
+      ref={ref}
+      className="grid gap-6 rounded-card bg-awan p-4 shadow-[0_24px_48px_-24px_rgb(16_35_31_/_0.45)] sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+    >
+      <div>
+        <p className="text-base font-semibold text-tinta">{susunRute.hari}</p>
+        <p className="text-small text-batu">{susunRute.pulau}</p>
+        <ol className="mt-4 flex flex-col gap-3">
+          {RUTE_ITEM.map((item, i) => (
             <li key={item.nama}>
-              <Card
+              <button
+                type="button"
+                onClick={() => setPilihan(item.nama)}
+                aria-pressed={item.nama === pilihan}
                 className={cn(
-                  "flex items-start gap-4 p-4 transition-colors duration-200",
-                  nyala ? "border-laut/50 bg-awan" : "bg-awan/70",
+                  "flex w-full items-center gap-4 rounded-card border p-3 text-left transition-colors duration-200",
+                  i < aktifSampai ? "bg-langit-siang/50" : "bg-kabut/50",
+                  item.nama === pilihan
+                    ? "border-laut"
+                    : "border-batu/15 hover:border-laut/50",
                 )}
               >
+                {item.foto ? (
+                  // Empty alt: the name is right beside it, and the large copy
+                  // under the map carries the description.
+                  <PlacePhoto
+                    src={item.foto.src}
+                    alt=""
+                    sizes="72px"
+                    className="aspect-square w-18 shrink-0 rounded-button"
+                  />
+                ) : null}
                 <span
                   className={cn(
-                    "tabular shrink-0 text-small font-semibold transition-colors duration-200",
-                    nyala ? "text-laut" : "text-batu",
+                    "tabular shrink-0 text-small leading-6 font-semibold transition-colors duration-200",
+                    i < aktifSampai ? "text-laut" : "text-batu",
                   )}
                 >
                   {item.jam}
@@ -97,93 +166,226 @@ export function RouteMap() {
                   <span className="text-base font-semibold text-tinta">{item.nama}</span>
                   <span className="text-small text-batu">{item.catatan}</span>
                 </span>
-              </Card>
+              </button>
             </li>
-          );
-        })}
-      </ol>
+          ))}
+        </ol>
+
+        <p className="mt-6 text-small font-semibold text-tinta">{susunRute.judulLainnya}</p>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {LAINNYA.map((t) => (
+            <li key={t.nama}>
+              <button
+                type="button"
+                onClick={() => setPilihan(t.nama)}
+                aria-pressed={t.nama === pilihan}
+                className={cn(
+                  "min-h-11 rounded-button border px-3 text-small font-semibold transition-colors duration-150",
+                  t.nama === pilihan
+                    ? "border-laut bg-laut text-awan"
+                    : "border-batu/25 text-tinta hover:bg-tinta/5",
+                )}
+              >
+                {t.nama}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {/* Section 6, small screens: map on top, list underneath. */}
-      <div className="order-first lg:order-2">
-        <svg
-          viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
-          role="img"
-          aria-label={`Peta rute ${susunRute.hari}: ${susunRute.item.map((i) => i.nama).join(", ")}`}
-          className="w-full rounded-card border border-batu/15 bg-[linear-gradient(160deg,var(--color-peta),var(--color-langit-siang))]"
+      <div className="order-first lg:order-none">
+        <div
+          ref={bingkai}
+          className="relative overflow-hidden rounded-card bg-toska"
+          style={{ aspectRatio: `${LEBAR} / ${TINGGI}` }}
         >
-          {/* Coastline and a river, so the route has something to sit on. */}
-          <g aria-hidden="true" fill="none" stroke="var(--color-laut)" strokeOpacity="0.18">
-            <path d="M-10 268 C 90 250 150 296 244 282 C 340 268 408 306 530 290" strokeWidth="18" />
-            <path d="M60 -10 C 92 90 52 150 96 232 C 130 296 108 360 136 430" strokeWidth="8" />
-          </g>
-          <g aria-hidden="true" fill="var(--color-daun)" fillOpacity="0.14">
-            <circle cx="420" cy="88" r="52" />
-            <circle cx="372" cy="128" r="34" />
-            <circle cx="92" cy="382" r="44" />
-          </g>
-
-          {/* The route. The dashed copy underneath is the path not yet walked. */}
-          <path
-            d={RUTE}
-            fill="none"
-            stroke="var(--color-batu)"
-            strokeOpacity="0.3"
-            strokeWidth="3"
-            strokeDasharray="7 9"
-            strokeLinecap="round"
-          />
-          <path
-            // Read by scripts/check-gerak.mjs, which checks the stroke is
-            // already drawn when prefers-reduced-motion is on.
-            data-rute-garis=""
-            d={RUTE}
-            fill="none"
-            stroke="var(--color-fajar)"
-            strokeWidth="4"
-            strokeLinecap="round"
-            // pathLength normalises the stroke to 1 unit, so the dash numbers
-            // do not have to know how long the curve actually is.
-            pathLength={1}
-            strokeDasharray={1}
-            // 1 - gambar is the stroke drawing itself on. The * 1px matters:
-            // stroke-dashoffset is a length, and a bare calc() with no unit
-            // is invalid, which silently leaves the whole stroke hidden.
-            // Reduced motion pins --gambar to 1 in globals.css, so this lands
-            // on 0 and the finished route is what gets painted.
-            style={{ strokeDashoffset: "calc((1 - var(--gambar)) * 1px)" }}
+          {/* A plain img: next/image has nothing to optimise in an SVG. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/peta/nusa-penida.svg"
+            alt={`Peta ${susunRute.pulau} dengan pantai dan jalannya.`}
+            width={LEBAR}
+            height={TINGGI}
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full"
           />
 
-          {PIN.map((pin, i) => {
-            const nyala = i < aktifSampai;
+          <svg
+            viewBox={`0 0 ${LEBAR} ${TINGGI}`}
+            aria-hidden="true"
+            className="absolute inset-0 size-full"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {/* The dashed copy underneath is the path not yet walked. */}
+            <path d={RUTE} stroke="var(--color-tinta)" strokeOpacity="0.45" strokeWidth="3" strokeDasharray="2 8" />
+            <path
+              // Read by scripts/check-gerak.mjs, which checks the stroke is
+              // already drawn when prefers-reduced-motion is on.
+              data-rute-garis=""
+              d={RUTE}
+              stroke="var(--color-rimba)"
+              strokeWidth="5"
+              // pathLength normalises the stroke to 1 unit, so the dash numbers
+              // do not have to know how long the line actually is.
+              pathLength={1}
+              strokeDasharray={1}
+              // The * 1px matters: stroke-dashoffset is a length, and a bare
+              // calc() with no unit is invalid and hides the whole stroke.
+              style={{ strokeDashoffset: "calc((1 - var(--gambar)) * 1px)" }}
+            />
+          </svg>
+
+          {/* Gone once the real map brings its own pins. */}
+          {petaSiap ? null : LAINNYA.map((t) => {
+            const aktif = t.nama === pilihan;
             return (
-              <g key={`${pin.x}-${pin.y}`} aria-hidden="true">
-                <circle
-                  cx={pin.x}
-                  cy={pin.y}
-                  r={nyala ? 15 : 11}
-                  fill={nyala ? "var(--color-fajar)" : "var(--color-awan)"}
-                  stroke="var(--color-malam)"
-                  strokeOpacity={nyala ? 0.9 : 0.25}
-                  strokeWidth="2"
-                  style={{ transition: "r 200ms var(--ease-masuk)" }}
+              <button
+                key={t.nama}
+                type="button"
+                onClick={() => setPilihan(t.nama)}
+                aria-pressed={aktif}
+                aria-label={t.nama}
+                style={posisi(t)}
+                className="absolute grid size-11 -translate-1/2 place-items-center"
+              >
+                <span
+                  className={cn(
+                    "rounded-full border-2 border-awan bg-laut transition-transform duration-200",
+                    aktif ? "size-5" : "size-3.5",
+                  )}
                 />
-                <text
-                  x={pin.x}
-                  y={pin.y + 4}
-                  textAnchor="middle"
-                  className="font-sans text-[11px] font-bold"
-                  fill={nyala ? "var(--color-tinta)" : "var(--color-batu)"}
+                <span
+                  className={cn(
+                    "absolute hidden rounded-full px-2 text-small font-semibold whitespace-nowrap sm:block",
+                    t.labelDiAtas ? "bottom-9" : "top-9",
+                    // Near an edge the label hangs inward, or the map crops it.
+                    t.x < 80 && "left-0",
+                    t.x > LEBAR - 80 && "right-0",
+                    aktif ? "bg-laut text-awan" : "bg-awan/85 text-tinta",
+                  )}
                 >
-                  {i + 1}
-                </text>
-              </g>
+                  {t.nama}
+                </span>
+              </button>
             );
           })}
-        </svg>
 
-        <p className="mt-3 flex items-center gap-2 text-small text-batu">
-          <MapPin size={14} strokeWidth={1.75} aria-hidden="true" />
-          Peta ilustrasi. Peta sungguhan ada di dalam aplikasi.
+          {petaSiap ? null : RUTE_ITEM.map((t, i) => {
+            const aktif = t.nama === pilihan;
+            return (
+              <button
+                key={t.nama}
+                type="button"
+                onClick={() => setPilihan(t.nama)}
+                aria-pressed={aktif}
+                aria-label={`${i + 1}. ${t.nama}`}
+                style={posisi(t)}
+                className={cn(
+                  // Smaller than 44px on purpose: the real places are this
+                  // close together. The rows in the list are the full-size way
+                  // to pick the same three.
+                  "tabular absolute grid size-7 -translate-1/2 place-items-center rounded-full border-2 text-small font-bold transition-colors duration-200 sm:size-9",
+                  i < aktifSampai
+                    ? "border-rimba bg-matahari text-tinta"
+                    : "border-rimba/50 bg-awan text-tinta",
+                  aktif && "z-10 ring-4 ring-awan",
+                )}
+              >
+                {i + 1}
+              </button>
+            );
+          })}
+
+          {muatPeta ? (
+            <Suspense fallback={null}>
+              <PetaRute
+                rute={RUTE_ITEM}
+                lainnya={LAINNYA}
+                tujuan={susunRute.tujuan}
+                tempat={tempat}
+                sampai={aktifSampai}
+                pilihan={terpilih}
+                onPilih={setPilihan}
+                onSiap={onSiap}
+              />
+            </Suspense>
+          ) : null}
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+          <div className="relative">
+            <PlacePhoto
+              // Remounted per place, so the previous picture never lingers
+              // under the next name while the new one loads.
+              key={terpilih.nama}
+              src={terpilih.foto?.src}
+              alt={terpilih.foto?.alt}
+              sizes="(min-width: 1024px) 310px, (min-width: 640px) 45vw, 90vw"
+              className="rounded-button"
+            />
+            {terpilih.foto ? null : (
+              <p className="absolute inset-0 grid place-items-center p-4 text-center text-small font-semibold text-awan">
+                Fotonya bisa dilihat di Google Maps
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col items-start gap-3">
+            <p aria-live="polite" className="flex flex-col">
+              <span className="text-h3 font-semibold text-tinta">{terpilih.nama}</span>
+              <span className="text-base text-batu">{terpilih.catatan}</span>
+            </p>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(terpilih.maps)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-button border border-laut/50 px-4 text-small font-semibold text-laut transition-colors duration-150 hover:bg-langit-siang"
+            >
+              Buka di Google Maps
+              <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
+            </a>
+            {/* Author, source and licence: what Creative Commons asks for. */}
+            {terpilih.foto?.oleh ? (
+              <p className="text-small text-batu">
+                Foto:{" "}
+                <a
+                  href={terpilih.foto.sumber}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-tinta"
+                >
+                  {terpilih.foto.oleh}
+                </a>
+                ,{" "}
+                <a
+                  href={terpilih.foto.lisensiUrl ?? LISENSI[terpilih.foto.lisensi as Lisensi]}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-tinta"
+                >
+                  {terpilih.foto.lisensi}
+                </a>
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        {/* The credit is a condition of the OpenStreetMap licence. */}
+        <p className="mt-3 text-small text-batu">
+          Garisnya urutan kunjungan, bukan rute jalan. Data peta ©{" "}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-tinta"
+          >
+            kontributor OpenStreetMap
+          </a>
+          .
         </p>
       </div>
     </div>

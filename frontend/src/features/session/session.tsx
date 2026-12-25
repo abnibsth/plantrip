@@ -12,7 +12,9 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui";
+import { QueryProvider } from "@/lib/query";
 import { ApiProblem, fetchMe, type User } from "@/lib/api/client";
+import { tandaiMasuk } from "@/lib/tanda-masuk";
 
 type State =
   | { status: "memuat" }
@@ -58,10 +60,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
 
     fetchMe({ signal: controller.signal })
-      .then((user) => setState({ status: "masuk", user }))
+      .then((user) => {
+        tandaiMasuk(true);
+        setState({ status: "masuk", user });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiProblem && error.needsLogin) {
+          tandaiMasuk(false);
           setState({ status: "keluar" });
           return;
         }
@@ -91,7 +97,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   if (state.status === "masuk") {
     return (
-      <SessionContext.Provider value={state.user}>{children}</SessionContext.Provider>
+      <SessionContext.Provider value={state.user}>
+        {/* Keyed by person, so one account's cached trips never outlive it. */}
+        <QueryProvider key={state.user.id}>{children}</QueryProvider>
+      </SessionContext.Provider>
     );
   }
 
@@ -111,6 +120,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // "memuat" and "keluar" look the same: both are a short wait, one for the
   // answer and one for the redirect.
+  return <Memuat pesan={state.status === "keluar" ? "Mengarahkan ke halaman masuk…" : undefined} />;
+}
+
+/** The full-page wait, also used as the Suspense fallback around the provider. */
+export function Memuat({ pesan = "Memuat…" }: { pesan?: string }) {
   return (
     <Pesan
       icon={
@@ -118,7 +132,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     >
       <p className="text-base text-batu">
-        {state.status === "keluar" ? "Mengarahkan ke halaman masuk…" : "Memuat…"}
+        {pesan}
       </p>
     </Pesan>
   );

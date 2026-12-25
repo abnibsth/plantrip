@@ -33,6 +33,8 @@ async function ukur(reducedMotion) {
     // unit ("0.998px"), which Number() turns straight into NaN.
     return {
       rute: garis ? parseFloat(getComputedStyle(garis).strokeDashoffset) : null,
+      kata: parseFloat(getComputedStyle(document.querySelector("#jelajah .kata")).opacity),
+      jejak: getComputedStyle(document.querySelector(".jejak")).display,
       struk: baris ? parseFloat(getComputedStyle(baris).opacity) : null,
     };
   });
@@ -71,6 +73,16 @@ const kasus = [
     nama: "garis rute",
     ok: diam.rute === 0 && gerak.rute !== 0,
     detail: `diam offset ${diam.rute}, normal offset ${gerak.rute}`,
+  },
+  {
+    nama: "judul per kata",
+    ok: diam.kata === 1 && gerak.kata < 1,
+    detail: `diam opacity ${diam.kata}, normal opacity ${gerak.kata}`,
+  },
+  {
+    nama: "jejak scroll",
+    ok: diam.jejak === "none" && gerak.jejak === "block",
+    detail: `diam ${diam.jejak}, normal ${gerak.jejak}`,
   },
   {
     nama: "struk patungan",

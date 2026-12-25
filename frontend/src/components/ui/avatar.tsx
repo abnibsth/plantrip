@@ -84,7 +84,8 @@ export function Avatar({ name, src, size = "sedang", className }: AvatarProps) {
 }
 
 export interface AvatarGroupProps {
-  people: { name: string; src?: string | null }[];
+  /** `id` tells two people with the same name apart. */
+  people: { id?: string; name: string; src?: string | null }[];
   /** Extra people collapse into a "+N" chip. */
   max?: number;
   size?: AvatarSize;
@@ -105,7 +106,7 @@ export function AvatarGroup({
     <div className={cn("flex items-center", overlap, className)}>
       {shown.map((person) => (
         <Avatar
-          key={person.name}
+          key={person.id ?? person.name}
           name={person.name}
           src={person.src}
           size={size}

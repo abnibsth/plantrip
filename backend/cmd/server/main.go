@@ -19,7 +19,9 @@ import (
 	"plantrip/backend/internal/auth"
 	"plantrip/backend/internal/config"
 	"plantrip/backend/internal/httpapi"
+	"plantrip/backend/internal/itinerary"
 	"plantrip/backend/internal/store"
+	"plantrip/backend/internal/trip"
 )
 
 // dbConnectTimeout bounds the first connection attempt, so a database that is
@@ -90,8 +92,11 @@ func run() error {
 	}
 
 	srv := &http.Server{
-		Addr:              cfg.Addr(),
-		Handler:           httpapi.New(cfg, log, authSvc),
+		Addr: cfg.Addr(),
+		Handler: httpapi.New(cfg, log, authSvc, httpapi.Services{
+			Trips:     trip.New(pool),
+			Itinerary: itinerary.New(pool),
+		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

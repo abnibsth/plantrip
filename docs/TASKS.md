@@ -16,15 +16,24 @@ Kerjakan dari atas ke bawah. Satu nomor kira-kira satu sesi Claude Code dan satu
 
 - [x] **1.1** Landing page: struktur, semua teks, dan hero berlapis dengan gunung SVG sementara.
 - [x] **1.2** Landing page: garis waktu, warna langit, voting yang bisa diklik, peta SVG, dan struk patungan.
+  - Bagian 06.30 "Jelajah": 33 tempat wisata alam di sekitar Jakarta dan 23 di sekitar Bandung. Kota lain menyusul lewat `kota.ts` dan satu file data. Tiap tempat punya galeri foto kalau ada foto berlisensi bebasnya.
+  - Bagian 08.00 "Pilih tempat" jadi 3D: tiga pulau yang naik sesuai jumlah suara. Jumlah ulasan Google Maps-nya disalin dengan tangan (25 Des 2026), jadi perlu dicek ulang berkala.
+  - Bagian 11.30 "Susun rute" punya peta asli yang bisa digeser ke seluruh Indonesia, dengan foto tiap tempat sebagai penandanya.
+  - Hero dan semua bagian bergerak 3D mengikuti scroll, tanpa JavaScript tambahan. Ikon tab memakai logo PlanTrip (`icon.svg`, `favicon.ico`, `apple-icon.png`).
+  - Bagian 15.00 sampai 19.30 jadi adegan yang bisa dimainkan: bagi koin di meja, isi tas, dan kemah malam.
 - [x] **1.3** Landing page: foto asli, versi HP, `prefers-reduced-motion`, dan cek performa.
   - Sembilan foto dipasang lewat `frontend/scripts/siapkan-foto.mjs` (37,2 MB → 2,8 MB). Enam dipakai, tiga disimpan karena lokasinya belum pasti. Kolom fotografer, sumber, dan lisensi di `docs/CREDITS.md` **masih kosong** dan harus diisi sebelum rilis publik.
 - [x] **1.4** Login Google, session, dan login pengembangan.
-  - `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` **masih kosong** di `.env`. Alur Google-nya sudah jadi dan ada test-nya, tapi `/auth/google/start` menjawab `503 not_configured` sampai kuncinya dipasang. Redirect URI yang harus didaftarkan di konsol Google: `{APP_URL}/api/v1/auth/google/callback`.
+  - Login Google sudah dicoba dengan akun sungguhan di lokal. Tanpa `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `.env`, `/auth/google/start` menjawab `503 not_configured`. Redirect URI yang harus didaftarkan di konsol Google: `{APP_URL}/api/v1/auth/google/callback`.
   - `frontend/scripts/check-masuk.mjs` menjalani alur masuk–keluar di browser (375px dan 1440px). Skrip ini butuh database dan API hidup, jadi belum ikut CI seperti cek landing lainnya; itu bagian tugas 1.11.
-  - `(app)/trips` baru keadaan kosongnya, supaya login punya tempat mendarat. Isinya tugas 1.5.
-- [ ] **1.5** Buat, lihat, ubah, dan hapus trip. Middleware hak akses beserta test-nya.
-- [ ] **1.6** Link undangan, bergabung, dan pengaturan anggota.
-- [ ] **1.7** Itinerary: tambah, ubah, hapus.
+- [x] **1.5** Buat, lihat, ubah, dan hapus trip. Middleware hak akses beserta test-nya.
+  - Hak akses dicek di service lewat `trip.View` dan `trip.Change`, bukan di middleware HTTP, supaya perannya dibaca di dalam transaksi yang sama dengan perubahannya.
+  - Sampul dipilih dari foto bawaan. Upload foto sendiri menunggu storage di tugas 4.1.
+  - Halaman pertama setelah masuk adalah `/beranda`; `/trips` hanya daftar semua trip.
+- [x] **1.6** Link undangan, bergabung, dan pengaturan anggota.
+- [x] **1.7** Itinerary: tambah, ubah, hapus.
+  - Item belum bisa dikaitkan ke tempat. Tabel `places` sudah ada, endpoint-nya tugas 1.9.
+  - `frontend/scripts/check-trip.mjs` menjalani alur 1.5 sampai 1.7 dengan dua akun di browser. Sama seperti `check-masuk.mjs`, butuh `make dev`.
 - [ ] **1.8** Itinerary: geser urutan dan pindah hari, termasuk dengan keyboard.
 - [ ] **1.9** Cari dan simpan tempat.
 - [ ] **1.10** Peta yang tersambung dengan itinerary.

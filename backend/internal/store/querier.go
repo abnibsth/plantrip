@@ -11,12 +11,24 @@ import (
 )
 
 type Querier interface {
+	// Someone who left and comes back gets their old row again, because their
+	// expense history hangs off it.
+	AddMember(ctx context.Context, arg AddMemberParams) error
+	// Only the hash of an invite token is stored, like session tokens.
+	CreateInvite(ctx context.Context, arg CreateInviteParams) (TripInvite, error)
+	CreateItineraryItem(ctx context.Context, arg CreateItineraryItemParams) (ItineraryItem, error)
 	// Only the SHA-256 hash of the session token is ever stored, so a database
 	// leak cannot be replayed as a login. See docs/ARCHITECTURE.md section 5.
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
+	CreateTrip(ctx context.Context, arg CreateTripParams) (Trip, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
+	DeleteItineraryItem(ctx context.Context, arg DeleteItineraryItemParams) (int64, error)
 	DeleteSession(ctx context.Context, tokenHash []byte) error
 	DeleteSessionsForUser(ctx context.Context, userID pgtype.UUID) error
+	DeleteTrip(ctx context.Context, id pgtype.UUID) error
+	GetActiveInvite(ctx context.Context, tokenHash []byte) (GetActiveInviteRow, error)
+	GetItineraryItem(ctx context.Context, arg GetItineraryItemParams) (ItineraryItem, error)
+	GetMemberRole(ctx context.Context, arg GetMemberRoleParams) (string, error)
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByGoogleSub(ctx context.Context, googleSub *string) (User, error)
@@ -27,6 +39,28 @@ type Querier interface {
 	// fail on users_email_idx instead. Linking is the right answer there: it is the
 	// same person, proven by a verified Google email, so they keep their trips.
 	LinkGoogleSubByEmail(ctx context.Context, arg LinkGoogleSubByEmailParams) (User, error)
+	ListActiveInvites(ctx context.Context, tripID pgtype.UUID) ([]TripInvite, error)
+	ListItinerary(ctx context.Context, tripID pgtype.UUID) ([]ItineraryItem, error)
+	// One day's items in order. A null day is the unscheduled list.
+	ListItineraryDay(ctx context.Context, arg ListItineraryDayParams) ([]ItineraryItem, error)
+	ListMembers(ctx context.Context, tripIds []pgtype.UUID) ([]ListMembersRow, error)
+	// The trips a person is an active member of, or just one of them when trip_id
+	// is given. Joining through trip_members is what keeps everyone else's trips
+	// out: a non-member gets no row, the same as for a trip that does not exist.
+	ListTripsForUser(ctx context.Context, arg ListTripsForUserParams) ([]ListTripsForUserRow, error)
+	// Every change to a trip or anything inside it takes this lock first, so
+	// concurrent edits of one trip run one after another.
+	LockTrip(ctx context.Context, id pgtype.UUID) (Trip, error)
+	RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error)
+	RevokeInvite(ctx context.Context, arg RevokeInviteParams) (int64, error)
+	// Moving a neighbour is not an edit of its content, so version stays put.
+	SetItineraryPosition(ctx context.Context, arg SetItineraryPositionParams) error
+	SetMemberRole(ctx context.Context, arg SetMemberRoleParams) (int64, error)
+	// After the trip dates change, anything on a day that no longer exists goes to
+	// the end of the unscheduled list, keeping its order (docs/PRD.md 4.2).
+	UnscheduleOutside(ctx context.Context, arg UnscheduleOutsideParams) error
+	UpdateItineraryItem(ctx context.Context, arg UpdateItineraryItemParams) (ItineraryItem, error)
+	UpdateTrip(ctx context.Context, arg UpdateTripParams) error
 	// Development-only sign-in. There is no Google account behind it, so the email
 	// is the identity, and the conflict target is the lower(email) index.
 	UpsertDevUser(ctx context.Context, arg UpsertDevUserParams) (User, error)

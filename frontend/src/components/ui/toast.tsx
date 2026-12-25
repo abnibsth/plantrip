@@ -112,7 +112,8 @@ function ToastViewport({
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
+        // Below 1024px a trip has a bar along the bottom, so stay above it.
+        className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:items-end lg:bottom-6"
       >
         {toasts
           .filter((toast) => toast.kind !== "error")

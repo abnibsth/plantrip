@@ -129,7 +129,7 @@ func newServerWith(opts serverOptions) (*httpapi.Server, *memStore) {
 	})
 	// Discard logs so test output stays readable.
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return httpapi.New(cfg, log, authSvc), st
+	return httpapi.New(cfg, log, authSvc, httpapi.Services{}), st
 }
 
 func newServer() *httpapi.Server {

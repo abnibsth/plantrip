@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
@@ -22,6 +23,36 @@ import (
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for Category.
+const (
+	Belanja      Category = "belanja"
+	Lainnya      Category = "lainnya"
+	Makan        Category = "makan"
+	Penginapan   Category = "penginapan"
+	Transportasi Category = "transportasi"
+	Wisata       Category = "wisata"
+)
+
+// Valid indicates whether the value is a known member of the Category enum.
+func (e Category) Valid() bool {
+	switch e {
+	case Belanja:
+		return true
+	case Lainnya:
+		return true
+	case Makan:
+		return true
+	case Penginapan:
+		return true
+	case Transportasi:
+		return true
+	case Wisata:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for ErrorCode.
 const (
@@ -104,6 +135,69 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for InviteRole.
+const (
+	InviteRoleEditor InviteRole = "editor"
+	InviteRoleViewer InviteRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the InviteRole enum.
+func (e InviteRole) Valid() bool {
+	switch e {
+	case InviteRoleEditor:
+		return true
+	case InviteRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Timezone.
+const (
+	AsiaJakarta  Timezone = "Asia/Jakarta"
+	AsiaJayapura Timezone = "Asia/Jayapura"
+	AsiaMakassar Timezone = "Asia/Makassar"
+)
+
+// Valid indicates whether the value is a known member of the Timezone enum.
+func (e Timezone) Valid() bool {
+	switch e {
+	case AsiaJakarta:
+		return true
+	case AsiaJayapura:
+		return true
+	case AsiaMakassar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TripRole.
+const (
+	TripRoleEditor TripRole = "editor"
+	TripRoleOwner  TripRole = "owner"
+	TripRoleViewer TripRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the TripRole enum.
+func (e TripRole) Valid() bool {
+	switch e {
+	case TripRoleEditor:
+		return true
+	case TripRoleOwner:
+		return true
+	case TripRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Category defines model for Category.
+type Category string
+
 // DevLoginRequest defines model for DevLoginRequest.
 type DevLoginRequest struct {
 	// Email Default ke pengguna contoh kalau dikosongkan.
@@ -142,6 +236,178 @@ type HealthEnv string
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// Invite defines model for Invite.
+type Invite struct {
+	CreatedAt time.Time          `json:"created_at"`
+	ExpiresAt time.Time          `json:"expires_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Role      InviteRole         `json:"role"`
+}
+
+// InviteCreate defines model for InviteCreate.
+type InviteCreate struct {
+	Role InviteRole `json:"role"`
+}
+
+// InviteCreated defines model for InviteCreated.
+type InviteCreated struct {
+	CreatedAt time.Time          `json:"created_at"`
+	ExpiresAt time.Time          `json:"expires_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Role      InviteRole         `json:"role"`
+
+	// Token Hanya dikirim sekali. Server cuma menyimpan hash-nya.
+	Token string `json:"token"`
+}
+
+// InvitePreview defines model for InvitePreview.
+type InvitePreview struct {
+	ExpiresAt   time.Time  `json:"expires_at"`
+	InviterName string     `json:"inviter_name"`
+	Role        InviteRole `json:"role"`
+	TripName    string     `json:"trip_name"`
+}
+
+// InviteRole defines model for InviteRole.
+type InviteRole string
+
+// InviteToken defines model for InviteToken.
+type InviteToken struct {
+	Token string `json:"token"`
+}
+
+// ItineraryItem defines model for ItineraryItem.
+type ItineraryItem struct {
+	Category Category `json:"category"`
+
+	// Day Kosong berarti belum dijadwalkan.
+	Day nullable.Nullable[openapi_types.Date] `json:"day"`
+
+	// EndTime Example: 08:30
+	EndTime nullable.Nullable[string] `json:"end_time"`
+
+	// EstimatedCost Rupiah utuh.
+	EstimatedCost int64              `json:"estimated_cost"`
+	Id            openapi_types.UUID `json:"id"`
+	Note          string             `json:"note"`
+
+	// StartTime Example: 08:30
+	StartTime nullable.Nullable[string] `json:"start_time"`
+	Title     string                    `json:"title"`
+	Version   int                       `json:"version"`
+}
+
+// ItineraryItemCreate defines model for ItineraryItemCreate.
+type ItineraryItemCreate struct {
+	Category *Category `json:"category,omitempty"`
+
+	// Day Kosong berarti belum dijadwalkan.
+	Day nullable.Nullable[openapi_types.Date] `json:"day,omitempty"`
+
+	// EndTime Example: 08:30
+	EndTime nullable.Nullable[string] `json:"end_time,omitempty"`
+
+	// EstimatedCost Rupiah utuh.
+	EstimatedCost *int64  `json:"estimated_cost,omitempty"`
+	Note          *string `json:"note,omitempty"`
+
+	// StartTime Example: 08:30
+	StartTime nullable.Nullable[string] `json:"start_time,omitempty"`
+	Title     string                    `json:"title"`
+}
+
+// ItineraryItemUpdate defines model for ItineraryItemUpdate.
+type ItineraryItemUpdate struct {
+	Category *Category `json:"category,omitempty"`
+
+	// Day Kosong berarti belum dijadwalkan.
+	Day nullable.Nullable[openapi_types.Date] `json:"day,omitempty"`
+
+	// EndTime Example: 08:30
+	EndTime nullable.Nullable[string] `json:"end_time,omitempty"`
+
+	// EstimatedCost Rupiah utuh.
+	EstimatedCost *int64  `json:"estimated_cost,omitempty"`
+	Note          *string `json:"note,omitempty"`
+
+	// StartTime Example: 08:30
+	StartTime nullable.Nullable[string] `json:"start_time,omitempty"`
+	Title     *string                   `json:"title,omitempty"`
+	Version   int                       `json:"version"`
+}
+
+// Member defines model for Member.
+type Member struct {
+	AvatarUrl nullable.Nullable[string] `json:"avatar_url"`
+	JoinedAt  time.Time                 `json:"joined_at"`
+	Name      string                    `json:"name"`
+	Role      TripRole                  `json:"role"`
+	UserId    openapi_types.UUID        `json:"user_id"`
+}
+
+// MemberUpdate defines model for MemberUpdate.
+type MemberUpdate struct {
+	Role InviteRole `json:"role"`
+}
+
+// Timezone defines model for Timezone.
+type Timezone string
+
+// Trip defines model for Trip.
+type Trip struct {
+	// CoverUrl Path foto bawaan, misalnya `/foto/padar.jpg`. URL luar ditolak.
+	CoverUrl    nullable.Nullable[string] `json:"cover_url"`
+	Destination string                    `json:"destination"`
+	EndDate     openapi_types.Date        `json:"end_date"`
+
+	// EstimatedCost Rupiah utuh.
+	EstimatedCost int64              `json:"estimated_cost"`
+	Id            openapi_types.UUID `json:"id"`
+	ItemCount     int                `json:"item_count"`
+
+	// Members Anggota aktif, urut waktu bergabung.
+	Members []Member `json:"members"`
+	Name    string   `json:"name"`
+
+	// PlannedDays Jumlah hari yang sudah punya minimal satu item.
+	PlannedDays int                `json:"planned_days"`
+	Role        TripRole           `json:"role"`
+	StartDate   openapi_types.Date `json:"start_date"`
+	Timezone    Timezone           `json:"timezone"`
+	Version     int                `json:"version"`
+}
+
+// TripCreate defines model for TripCreate.
+type TripCreate struct {
+	// CoverUrl Path foto bawaan, misalnya `/foto/padar.jpg`. URL luar ditolak.
+	CoverUrl    nullable.Nullable[string] `json:"cover_url,omitempty"`
+	Destination string                    `json:"destination"`
+	EndDate     openapi_types.Date        `json:"end_date"`
+	Name        string                    `json:"name"`
+	StartDate   openapi_types.Date        `json:"start_date"`
+	Timezone    *Timezone                 `json:"timezone,omitempty"`
+}
+
+// TripRole defines model for TripRole.
+type TripRole string
+
+// TripTransfer defines model for TripTransfer.
+type TripTransfer struct {
+	UserId openapi_types.UUID `json:"user_id"`
+}
+
+// TripUpdate defines model for TripUpdate.
+type TripUpdate struct {
+	// CoverUrl Path foto bawaan, misalnya `/foto/padar.jpg`. URL luar ditolak.
+	CoverUrl    nullable.Nullable[string] `json:"cover_url,omitempty"`
+	Destination *string                   `json:"destination,omitempty"`
+	EndDate     *openapi_types.Date       `json:"end_date,omitempty"`
+	Name        *string                   `json:"name,omitempty"`
+	StartDate   *openapi_types.Date       `json:"start_date,omitempty"`
+	Timezone    *Timezone                 `json:"timezone,omitempty"`
+	Version     int                       `json:"version"`
+}
+
 // User defines model for User.
 type User struct {
 	// AvatarUrl URL foto profil dari Google, kalau ada.
@@ -150,6 +416,21 @@ type User struct {
 	Id        openapi_types.UUID        `json:"id"`
 	Name      string                    `json:"name"`
 }
+
+// InviteId defines model for InviteId.
+type InviteId = openapi_types.UUID
+
+// ItemId defines model for ItemId.
+type ItemId = openapi_types.UUID
+
+// TripId defines model for TripId.
+type TripId = openapi_types.UUID
+
+// UserId defines model for UserId.
+type UserId = openapi_types.UUID
+
+// Forbidden defines model for Forbidden.
+type Forbidden = Error
 
 // NotConfigured defines model for NotConfigured.
 type NotConfigured = Error
@@ -162,6 +443,9 @@ type Unauthenticated = Error
 
 // ValidationFailed defines model for ValidationFailed.
 type ValidationFailed = Error
+
+// VersionConflict defines model for VersionConflict.
+type VersionConflict = Error
 
 // FinishGoogleLoginParams defines parameters for FinishGoogleLogin.
 type FinishGoogleLoginParams struct {
@@ -182,6 +466,33 @@ type StartGoogleLoginParams struct {
 // DevLoginJSONRequestBody defines body for DevLogin for application/json ContentType.
 type DevLoginJSONRequestBody = DevLoginRequest
 
+// AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
+type AcceptInviteJSONRequestBody = InviteToken
+
+// PreviewInviteJSONRequestBody defines body for PreviewInvite for application/json ContentType.
+type PreviewInviteJSONRequestBody = InviteToken
+
+// CreateTripJSONRequestBody defines body for CreateTrip for application/json ContentType.
+type CreateTripJSONRequestBody = TripCreate
+
+// UpdateTripJSONRequestBody defines body for UpdateTrip for application/json ContentType.
+type UpdateTripJSONRequestBody = TripUpdate
+
+// CreateInviteJSONRequestBody defines body for CreateInvite for application/json ContentType.
+type CreateInviteJSONRequestBody = InviteCreate
+
+// CreateItineraryItemJSONRequestBody defines body for CreateItineraryItem for application/json ContentType.
+type CreateItineraryItemJSONRequestBody = ItineraryItemCreate
+
+// UpdateItineraryItemJSONRequestBody defines body for UpdateItineraryItem for application/json ContentType.
+type UpdateItineraryItemJSONRequestBody = ItineraryItemUpdate
+
+// UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
+type UpdateMemberJSONRequestBody = MemberUpdate
+
+// TransferTripJSONRequestBody defines body for TransferTrip for application/json ContentType.
+type TransferTripJSONRequestBody = TripTransfer
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// DevLogin Login pengguna contoh (hanya pengembangan)
@@ -199,9 +510,60 @@ type ServerInterface interface {
 	// GetHealth Cek apakah API hidup
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// AcceptInvite Gabung ke trip
+	// (POST /invites/accept)
+	AcceptInvite(w http.ResponseWriter, r *http.Request)
+	// PreviewInvite Lihat undangan sebelum bergabung
+	// (POST /invites/preview)
+	PreviewInvite(w http.ResponseWriter, r *http.Request)
 	// GetMe Pengguna yang sedang login
 	// (GET /me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ListTrips Daftar trip saya
+	// (GET /trips)
+	ListTrips(w http.ResponseWriter, r *http.Request)
+	// CreateTrip Buat trip
+	// (POST /trips)
+	CreateTrip(w http.ResponseWriter, r *http.Request)
+	// DeleteTrip Hapus trip beserta isinya (owner)
+	// (DELETE /trips/{tripId})
+	DeleteTrip(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// GetTrip Detail trip dan anggotanya
+	// (GET /trips/{tripId})
+	GetTrip(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// UpdateTrip Ubah trip (owner)
+	// (PATCH /trips/{tripId})
+	UpdateTrip(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// ListInvites Link undangan yang masih aktif (owner)
+	// (GET /trips/{tripId}/invites)
+	ListInvites(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// CreateInvite Buat link undangan (owner)
+	// (POST /trips/{tripId}/invites)
+	CreateInvite(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// RevokeInvite Cabut link undangan (owner)
+	// (DELETE /trips/{tripId}/invites/{inviteId})
+	RevokeInvite(w http.ResponseWriter, r *http.Request, tripId TripId, inviteId InviteId)
+	// ListItinerary Semua item itinerary
+	// (GET /trips/{tripId}/itinerary)
+	ListItinerary(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// CreateItineraryItem Tambah item (editor)
+	// (POST /trips/{tripId}/itinerary)
+	CreateItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// DeleteItineraryItem Hapus item (editor)
+	// (DELETE /trips/{tripId}/itinerary/{itemId})
+	DeleteItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId, itemId ItemId)
+	// UpdateItineraryItem Ubah item (editor)
+	// (PATCH /trips/{tripId}/itinerary/{itemId})
+	UpdateItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId, itemId ItemId)
+	// RemoveMember Keluarkan anggota (owner) atau keluar sendiri
+	// (DELETE /trips/{tripId}/members/{userId})
+	RemoveMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId)
+	// UpdateMember Ubah peran anggota (owner)
+	// (PATCH /trips/{tripId}/members/{userId})
+	UpdateMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId)
+	// TransferTrip Pindahkan kepemilikan (owner)
+	// (POST /trips/{tripId}/transfer)
+	TransferTrip(w http.ResponseWriter, r *http.Request, tripId TripId)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -237,9 +599,111 @@ func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// AcceptInvite Gabung ke trip
+// (POST /invites/accept)
+func (_ Unimplemented) AcceptInvite(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PreviewInvite Lihat undangan sebelum bergabung
+// (POST /invites/preview)
+func (_ Unimplemented) PreviewInvite(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetMe Pengguna yang sedang login
 // (GET /me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListTrips Daftar trip saya
+// (GET /trips)
+func (_ Unimplemented) ListTrips(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateTrip Buat trip
+// (POST /trips)
+func (_ Unimplemented) CreateTrip(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteTrip Hapus trip beserta isinya (owner)
+// (DELETE /trips/{tripId})
+func (_ Unimplemented) DeleteTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetTrip Detail trip dan anggotanya
+// (GET /trips/{tripId})
+func (_ Unimplemented) GetTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateTrip Ubah trip (owner)
+// (PATCH /trips/{tripId})
+func (_ Unimplemented) UpdateTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListInvites Link undangan yang masih aktif (owner)
+// (GET /trips/{tripId}/invites)
+func (_ Unimplemented) ListInvites(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateInvite Buat link undangan (owner)
+// (POST /trips/{tripId}/invites)
+func (_ Unimplemented) CreateInvite(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeInvite Cabut link undangan (owner)
+// (DELETE /trips/{tripId}/invites/{inviteId})
+func (_ Unimplemented) RevokeInvite(w http.ResponseWriter, r *http.Request, tripId TripId, inviteId InviteId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListItinerary Semua item itinerary
+// (GET /trips/{tripId}/itinerary)
+func (_ Unimplemented) ListItinerary(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateItineraryItem Tambah item (editor)
+// (POST /trips/{tripId}/itinerary)
+func (_ Unimplemented) CreateItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteItineraryItem Hapus item (editor)
+// (DELETE /trips/{tripId}/itinerary/{itemId})
+func (_ Unimplemented) DeleteItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId, itemId ItemId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateItineraryItem Ubah item (editor)
+// (PATCH /trips/{tripId}/itinerary/{itemId})
+func (_ Unimplemented) UpdateItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId, itemId ItemId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveMember Keluarkan anggota (owner) atau keluar sendiri
+// (DELETE /trips/{tripId}/members/{userId})
+func (_ Unimplemented) RemoveMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMember Ubah peran anggota (owner)
+// (PATCH /trips/{tripId}/members/{userId})
+func (_ Unimplemented) UpdateMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TransferTrip Pindahkan kepemilikan (owner)
+// (POST /trips/{tripId}/transfer)
+func (_ Unimplemented) TransferTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -386,11 +850,450 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// AcceptInvite operation middleware
+func (siw *ServerInterfaceWrapper) AcceptInvite(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcceptInvite(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewInvite operation middleware
+func (siw *ServerInterfaceWrapper) PreviewInvite(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewInvite(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetMe operation middleware
 func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTrips operation middleware
+func (siw *ServerInterfaceWrapper) ListTrips(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTrips(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTrip operation middleware
+func (siw *ServerInterfaceWrapper) CreateTrip(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTrip(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTrip operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTrip(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTrip(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTrip operation middleware
+func (siw *ServerInterfaceWrapper) GetTrip(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTrip(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateTrip operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTrip(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateTrip(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListInvites operation middleware
+func (siw *ServerInterfaceWrapper) ListInvites(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInvites(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateInvite operation middleware
+func (siw *ServerInterfaceWrapper) CreateInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateInvite(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeInvite operation middleware
+func (siw *ServerInterfaceWrapper) RevokeInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "inviteId" -------------
+	var inviteId InviteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "inviteId", chi.URLParam(r, "inviteId"), &inviteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "inviteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeInvite(w, r, tripId, inviteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListItinerary operation middleware
+func (siw *ServerInterfaceWrapper) ListItinerary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListItinerary(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateItineraryItem operation middleware
+func (siw *ServerInterfaceWrapper) CreateItineraryItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateItineraryItem(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteItineraryItem operation middleware
+func (siw *ServerInterfaceWrapper) DeleteItineraryItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "itemId" -------------
+	var itemId ItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "itemId", chi.URLParam(r, "itemId"), &itemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteItineraryItem(w, r, tripId, itemId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateItineraryItem operation middleware
+func (siw *ServerInterfaceWrapper) UpdateItineraryItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "itemId" -------------
+	var itemId ItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "itemId", chi.URLParam(r, "itemId"), &itemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateItineraryItem(w, r, tripId, itemId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveMember operation middleware
+func (siw *ServerInterfaceWrapper) RemoveMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveMember(w, r, tripId, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMember operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMember(w, r, tripId, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TransferTrip operation middleware
+func (siw *ServerInterfaceWrapper) TransferTrip(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TransferTrip(w, r, tripId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -532,9 +1435,62 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/health", wrapper.GetHealth)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/trips", wrapper.ListTrips)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/trips", wrapper.CreateTrip)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/trips/{tripId}", wrapper.DeleteTrip)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/trips/{tripId}", wrapper.GetTrip)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/trips/{tripId}", wrapper.UpdateTrip)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/trips/{tripId}/invites", wrapper.ListInvites)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/trips/{tripId}/invites", wrapper.CreateInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/trips/{tripId}/invites/{inviteId}", wrapper.RevokeInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/invites/preview", wrapper.PreviewInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/invites/accept", wrapper.AcceptInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/trips/{tripId}/members/{userId}", wrapper.RemoveMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/trips/{tripId}/members/{userId}", wrapper.UpdateMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/trips/{tripId}/transfer", wrapper.TransferTrip)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/trips/{tripId}/itinerary", wrapper.ListItinerary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/trips/{tripId}/itinerary", wrapper.CreateItineraryItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/trips/{tripId}/itinerary/{itemId}", wrapper.DeleteItineraryItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/trips/{tripId}/itinerary/{itemId}", wrapper.UpdateItineraryItem)
+	})
 
 	return r
 }
+
+type ForbiddenJSONResponse Error
 
 type NotConfiguredJSONResponse Error
 
@@ -543,6 +1499,8 @@ type NotFoundJSONResponse Error
 type UnauthenticatedJSONResponse Error
 
 type ValidationFailedJSONResponse Error
+
+type VersionConflictJSONResponse Error
 
 type DevLoginRequestObject struct {
 	Body *DevLoginJSONRequestBody
@@ -700,6 +1658,92 @@ func (response GetHealth200JSONResponse) VisitGetHealthResponse(w http.ResponseW
 	return err
 }
 
+type AcceptInviteRequestObject struct {
+	Body *AcceptInviteJSONRequestBody
+}
+
+type AcceptInviteResponseObject interface {
+	VisitAcceptInviteResponse(w http.ResponseWriter) error
+}
+
+type AcceptInvite200JSONResponse Trip
+
+func (response AcceptInvite200JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvite401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response AcceptInvite401JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvite404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AcceptInvite404JSONResponse) VisitAcceptInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInviteRequestObject struct {
+	Body *PreviewInviteJSONRequestBody
+}
+
+type PreviewInviteResponseObject interface {
+	VisitPreviewInviteResponse(w http.ResponseWriter) error
+}
+
+type PreviewInvite200JSONResponse InvitePreview
+
+func (response PreviewInvite200JSONResponse) VisitPreviewInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvite404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PreviewInvite404JSONResponse) VisitPreviewInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMeRequestObject struct {
 }
 
@@ -735,6 +1779,1008 @@ func (response GetMe401JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 	return err
 }
 
+type ListTripsRequestObject struct {
+}
+
+type ListTripsResponseObject interface {
+	VisitListTripsResponse(w http.ResponseWriter) error
+}
+
+type ListTrips200JSONResponse []Trip
+
+func (response ListTrips200JSONResponse) VisitListTripsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTrips401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ListTrips401JSONResponse) VisitListTripsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTripRequestObject struct {
+	Body *CreateTripJSONRequestBody
+}
+
+type CreateTripResponseObject interface {
+	VisitCreateTripResponse(w http.ResponseWriter) error
+}
+
+type CreateTrip201JSONResponse Trip
+
+func (response CreateTrip201JSONResponse) VisitCreateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTrip401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response CreateTrip401JSONResponse) VisitCreateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTrip422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateTrip422JSONResponse) VisitCreateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTripRequestObject struct {
+	TripId TripId `json:"tripId"`
+}
+
+type DeleteTripResponseObject interface {
+	VisitDeleteTripResponse(w http.ResponseWriter) error
+}
+
+type DeleteTrip204Response struct {
+}
+
+func (response DeleteTrip204Response) VisitDeleteTripResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteTrip401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response DeleteTrip401JSONResponse) VisitDeleteTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTrip403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteTrip403JSONResponse) VisitDeleteTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTrip404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteTrip404JSONResponse) VisitDeleteTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTripRequestObject struct {
+	TripId TripId `json:"tripId"`
+}
+
+type GetTripResponseObject interface {
+	VisitGetTripResponse(w http.ResponseWriter) error
+}
+
+type GetTrip200JSONResponse Trip
+
+func (response GetTrip200JSONResponse) VisitGetTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrip401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetTrip401JSONResponse) VisitGetTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrip404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetTrip404JSONResponse) VisitGetTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTripRequestObject struct {
+	TripId TripId `json:"tripId"`
+	Body   *UpdateTripJSONRequestBody
+}
+
+type UpdateTripResponseObject interface {
+	VisitUpdateTripResponse(w http.ResponseWriter) error
+}
+
+type UpdateTrip200JSONResponse Trip
+
+func (response UpdateTrip200JSONResponse) VisitUpdateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTrip401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response UpdateTrip401JSONResponse) VisitUpdateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTrip403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateTrip403JSONResponse) VisitUpdateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTrip404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateTrip404JSONResponse) VisitUpdateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTrip409JSONResponse struct{ VersionConflictJSONResponse }
+
+func (response UpdateTrip409JSONResponse) VisitUpdateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VersionConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTrip422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateTrip422JSONResponse) VisitUpdateTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvitesRequestObject struct {
+	TripId TripId `json:"tripId"`
+}
+
+type ListInvitesResponseObject interface {
+	VisitListInvitesResponse(w http.ResponseWriter) error
+}
+
+type ListInvites200JSONResponse []Invite
+
+func (response ListInvites200JSONResponse) VisitListInvitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvites401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ListInvites401JSONResponse) VisitListInvitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvites403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListInvites403JSONResponse) VisitListInvitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvites404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListInvites404JSONResponse) VisitListInvitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInviteRequestObject struct {
+	TripId TripId `json:"tripId"`
+	Body   *CreateInviteJSONRequestBody
+}
+
+type CreateInviteResponseObject interface {
+	VisitCreateInviteResponse(w http.ResponseWriter) error
+}
+
+type CreateInvite201JSONResponse InviteCreated
+
+func (response CreateInvite201JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response CreateInvite401JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateInvite403JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateInvite404JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvite422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateInvite422JSONResponse) VisitCreateInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeInviteRequestObject struct {
+	TripId   TripId   `json:"tripId"`
+	InviteId InviteId `json:"inviteId"`
+}
+
+type RevokeInviteResponseObject interface {
+	VisitRevokeInviteResponse(w http.ResponseWriter) error
+}
+
+type RevokeInvite204Response struct {
+}
+
+func (response RevokeInvite204Response) VisitRevokeInviteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeInvite401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response RevokeInvite401JSONResponse) VisitRevokeInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeInvite403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RevokeInvite403JSONResponse) VisitRevokeInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeInvite404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RevokeInvite404JSONResponse) VisitRevokeInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListItineraryRequestObject struct {
+	TripId TripId `json:"tripId"`
+}
+
+type ListItineraryResponseObject interface {
+	VisitListItineraryResponse(w http.ResponseWriter) error
+}
+
+type ListItinerary200JSONResponse []ItineraryItem
+
+func (response ListItinerary200JSONResponse) VisitListItineraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListItinerary401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ListItinerary401JSONResponse) VisitListItineraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListItinerary404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListItinerary404JSONResponse) VisitListItineraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItineraryItemRequestObject struct {
+	TripId TripId `json:"tripId"`
+	Body   *CreateItineraryItemJSONRequestBody
+}
+
+type CreateItineraryItemResponseObject interface {
+	VisitCreateItineraryItemResponse(w http.ResponseWriter) error
+}
+
+type CreateItineraryItem201JSONResponse ItineraryItem
+
+func (response CreateItineraryItem201JSONResponse) VisitCreateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItineraryItem401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response CreateItineraryItem401JSONResponse) VisitCreateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItineraryItem403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateItineraryItem403JSONResponse) VisitCreateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItineraryItem404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateItineraryItem404JSONResponse) VisitCreateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateItineraryItem422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateItineraryItem422JSONResponse) VisitCreateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteItineraryItemRequestObject struct {
+	TripId TripId `json:"tripId"`
+	ItemId ItemId `json:"itemId"`
+}
+
+type DeleteItineraryItemResponseObject interface {
+	VisitDeleteItineraryItemResponse(w http.ResponseWriter) error
+}
+
+type DeleteItineraryItem204Response struct {
+}
+
+func (response DeleteItineraryItem204Response) VisitDeleteItineraryItemResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteItineraryItem401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response DeleteItineraryItem401JSONResponse) VisitDeleteItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteItineraryItem403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteItineraryItem403JSONResponse) VisitDeleteItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteItineraryItem404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteItineraryItem404JSONResponse) VisitDeleteItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItineraryItemRequestObject struct {
+	TripId TripId `json:"tripId"`
+	ItemId ItemId `json:"itemId"`
+	Body   *UpdateItineraryItemJSONRequestBody
+}
+
+type UpdateItineraryItemResponseObject interface {
+	VisitUpdateItineraryItemResponse(w http.ResponseWriter) error
+}
+
+type UpdateItineraryItem200JSONResponse ItineraryItem
+
+func (response UpdateItineraryItem200JSONResponse) VisitUpdateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItineraryItem401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response UpdateItineraryItem401JSONResponse) VisitUpdateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItineraryItem403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateItineraryItem403JSONResponse) VisitUpdateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItineraryItem404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateItineraryItem404JSONResponse) VisitUpdateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItineraryItem409JSONResponse struct{ VersionConflictJSONResponse }
+
+func (response UpdateItineraryItem409JSONResponse) VisitUpdateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VersionConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateItineraryItem422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateItineraryItem422JSONResponse) VisitUpdateItineraryItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMemberRequestObject struct {
+	TripId TripId `json:"tripId"`
+	UserId UserId `json:"userId"`
+}
+
+type RemoveMemberResponseObject interface {
+	VisitRemoveMemberResponse(w http.ResponseWriter) error
+}
+
+type RemoveMember204Response struct {
+}
+
+func (response RemoveMember204Response) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveMember401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response RemoveMember401JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMember403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveMember403JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMember404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RemoveMember404JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMember422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RemoveMember422JSONResponse) VisitRemoveMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMemberRequestObject struct {
+	TripId TripId `json:"tripId"`
+	UserId UserId `json:"userId"`
+	Body   *UpdateMemberJSONRequestBody
+}
+
+type UpdateMemberResponseObject interface {
+	VisitUpdateMemberResponse(w http.ResponseWriter) error
+}
+
+type UpdateMember200JSONResponse Trip
+
+func (response UpdateMember200JSONResponse) VisitUpdateMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMember401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response UpdateMember401JSONResponse) VisitUpdateMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMember403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateMember403JSONResponse) VisitUpdateMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMember404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateMember404JSONResponse) VisitUpdateMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMember422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateMember422JSONResponse) VisitUpdateMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferTripRequestObject struct {
+	TripId TripId `json:"tripId"`
+	Body   *TransferTripJSONRequestBody
+}
+
+type TransferTripResponseObject interface {
+	VisitTransferTripResponse(w http.ResponseWriter) error
+}
+
+type TransferTrip200JSONResponse Trip
+
+func (response TransferTrip200JSONResponse) VisitTransferTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferTrip401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response TransferTrip401JSONResponse) VisitTransferTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferTrip403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response TransferTrip403JSONResponse) VisitTransferTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferTrip404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response TransferTrip404JSONResponse) VisitTransferTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TransferTrip422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response TransferTrip422JSONResponse) VisitTransferTripResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// DevLogin Login pengguna contoh (hanya pengembangan)
@@ -752,9 +2798,60 @@ type StrictServerInterface interface {
 	// GetHealth Cek apakah API hidup
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// AcceptInvite Gabung ke trip
+	// (POST /invites/accept)
+	AcceptInvite(ctx context.Context, request AcceptInviteRequestObject) (AcceptInviteResponseObject, error)
+	// PreviewInvite Lihat undangan sebelum bergabung
+	// (POST /invites/preview)
+	PreviewInvite(ctx context.Context, request PreviewInviteRequestObject) (PreviewInviteResponseObject, error)
 	// GetMe Pengguna yang sedang login
 	// (GET /me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ListTrips Daftar trip saya
+	// (GET /trips)
+	ListTrips(ctx context.Context, request ListTripsRequestObject) (ListTripsResponseObject, error)
+	// CreateTrip Buat trip
+	// (POST /trips)
+	CreateTrip(ctx context.Context, request CreateTripRequestObject) (CreateTripResponseObject, error)
+	// DeleteTrip Hapus trip beserta isinya (owner)
+	// (DELETE /trips/{tripId})
+	DeleteTrip(ctx context.Context, request DeleteTripRequestObject) (DeleteTripResponseObject, error)
+	// GetTrip Detail trip dan anggotanya
+	// (GET /trips/{tripId})
+	GetTrip(ctx context.Context, request GetTripRequestObject) (GetTripResponseObject, error)
+	// UpdateTrip Ubah trip (owner)
+	// (PATCH /trips/{tripId})
+	UpdateTrip(ctx context.Context, request UpdateTripRequestObject) (UpdateTripResponseObject, error)
+	// ListInvites Link undangan yang masih aktif (owner)
+	// (GET /trips/{tripId}/invites)
+	ListInvites(ctx context.Context, request ListInvitesRequestObject) (ListInvitesResponseObject, error)
+	// CreateInvite Buat link undangan (owner)
+	// (POST /trips/{tripId}/invites)
+	CreateInvite(ctx context.Context, request CreateInviteRequestObject) (CreateInviteResponseObject, error)
+	// RevokeInvite Cabut link undangan (owner)
+	// (DELETE /trips/{tripId}/invites/{inviteId})
+	RevokeInvite(ctx context.Context, request RevokeInviteRequestObject) (RevokeInviteResponseObject, error)
+	// ListItinerary Semua item itinerary
+	// (GET /trips/{tripId}/itinerary)
+	ListItinerary(ctx context.Context, request ListItineraryRequestObject) (ListItineraryResponseObject, error)
+	// CreateItineraryItem Tambah item (editor)
+	// (POST /trips/{tripId}/itinerary)
+	CreateItineraryItem(ctx context.Context, request CreateItineraryItemRequestObject) (CreateItineraryItemResponseObject, error)
+	// DeleteItineraryItem Hapus item (editor)
+	// (DELETE /trips/{tripId}/itinerary/{itemId})
+	DeleteItineraryItem(ctx context.Context, request DeleteItineraryItemRequestObject) (DeleteItineraryItemResponseObject, error)
+	// UpdateItineraryItem Ubah item (editor)
+	// (PATCH /trips/{tripId}/itinerary/{itemId})
+	UpdateItineraryItem(ctx context.Context, request UpdateItineraryItemRequestObject) (UpdateItineraryItemResponseObject, error)
+	// RemoveMember Keluarkan anggota (owner) atau keluar sendiri
+	// (DELETE /trips/{tripId}/members/{userId})
+	RemoveMember(ctx context.Context, request RemoveMemberRequestObject) (RemoveMemberResponseObject, error)
+	// UpdateMember Ubah peran anggota (owner)
+	// (PATCH /trips/{tripId}/members/{userId})
+	UpdateMember(ctx context.Context, request UpdateMemberRequestObject) (UpdateMemberResponseObject, error)
+	// TransferTrip Pindahkan kepemilikan (owner)
+	// (POST /trips/{tripId}/transfer)
+	TransferTrip(ctx context.Context, request TransferTripRequestObject) (TransferTripResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -933,6 +3030,68 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// AcceptInvite operation middleware
+func (sh *strictHandler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
+	var request AcceptInviteRequestObject
+
+	var body AcceptInviteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AcceptInvite(ctx, request.(AcceptInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AcceptInviteResponseObject); ok {
+		if err := validResponse.VisitAcceptInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewInvite operation middleware
+func (sh *strictHandler) PreviewInvite(w http.ResponseWriter, r *http.Request) {
+	var request PreviewInviteRequestObject
+
+	var body PreviewInviteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewInvite(ctx, request.(PreviewInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewInviteResponseObject); ok {
+		if err := validResponse.VisitPreviewInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetMe operation middleware
 func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	var request GetMeRequestObject
@@ -957,45 +3116,517 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListTrips operation middleware
+func (sh *strictHandler) ListTrips(w http.ResponseWriter, r *http.Request) {
+	var request ListTripsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTrips(ctx, request.(ListTripsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTrips")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTripsResponseObject); ok {
+		if err := validResponse.VisitListTripsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTrip operation middleware
+func (sh *strictHandler) CreateTrip(w http.ResponseWriter, r *http.Request) {
+	var request CreateTripRequestObject
+
+	var body CreateTripJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateTrip(ctx, request.(CreateTripRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTrip")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTripResponseObject); ok {
+		if err := validResponse.VisitCreateTripResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteTrip operation middleware
+func (sh *strictHandler) DeleteTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request DeleteTripRequestObject
+
+	request.TripId = tripId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteTrip(ctx, request.(DeleteTripRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteTrip")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteTripResponseObject); ok {
+		if err := validResponse.VisitDeleteTripResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTrip operation middleware
+func (sh *strictHandler) GetTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request GetTripRequestObject
+
+	request.TripId = tripId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTrip(ctx, request.(GetTripRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTrip")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTripResponseObject); ok {
+		if err := validResponse.VisitGetTripResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateTrip operation middleware
+func (sh *strictHandler) UpdateTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request UpdateTripRequestObject
+
+	request.TripId = tripId
+
+	var body UpdateTripJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateTrip(ctx, request.(UpdateTripRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateTrip")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateTripResponseObject); ok {
+		if err := validResponse.VisitUpdateTripResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListInvites operation middleware
+func (sh *strictHandler) ListInvites(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request ListInvitesRequestObject
+
+	request.TripId = tripId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListInvites(ctx, request.(ListInvitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListInvites")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListInvitesResponseObject); ok {
+		if err := validResponse.VisitListInvitesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateInvite operation middleware
+func (sh *strictHandler) CreateInvite(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request CreateInviteRequestObject
+
+	request.TripId = tripId
+
+	var body CreateInviteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateInvite(ctx, request.(CreateInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateInviteResponseObject); ok {
+		if err := validResponse.VisitCreateInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeInvite operation middleware
+func (sh *strictHandler) RevokeInvite(w http.ResponseWriter, r *http.Request, tripId TripId, inviteId InviteId) {
+	var request RevokeInviteRequestObject
+
+	request.TripId = tripId
+	request.InviteId = inviteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokeInvite(ctx, request.(RevokeInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeInviteResponseObject); ok {
+		if err := validResponse.VisitRevokeInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListItinerary operation middleware
+func (sh *strictHandler) ListItinerary(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request ListItineraryRequestObject
+
+	request.TripId = tripId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListItinerary(ctx, request.(ListItineraryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListItinerary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListItineraryResponseObject); ok {
+		if err := validResponse.VisitListItineraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateItineraryItem operation middleware
+func (sh *strictHandler) CreateItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request CreateItineraryItemRequestObject
+
+	request.TripId = tripId
+
+	var body CreateItineraryItemJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateItineraryItem(ctx, request.(CreateItineraryItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateItineraryItem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateItineraryItemResponseObject); ok {
+		if err := validResponse.VisitCreateItineraryItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteItineraryItem operation middleware
+func (sh *strictHandler) DeleteItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId, itemId ItemId) {
+	var request DeleteItineraryItemRequestObject
+
+	request.TripId = tripId
+	request.ItemId = itemId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteItineraryItem(ctx, request.(DeleteItineraryItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteItineraryItem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteItineraryItemResponseObject); ok {
+		if err := validResponse.VisitDeleteItineraryItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateItineraryItem operation middleware
+func (sh *strictHandler) UpdateItineraryItem(w http.ResponseWriter, r *http.Request, tripId TripId, itemId ItemId) {
+	var request UpdateItineraryItemRequestObject
+
+	request.TripId = tripId
+	request.ItemId = itemId
+
+	var body UpdateItineraryItemJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateItineraryItem(ctx, request.(UpdateItineraryItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateItineraryItem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateItineraryItemResponseObject); ok {
+		if err := validResponse.VisitUpdateItineraryItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveMember operation middleware
+func (sh *strictHandler) RemoveMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId) {
+	var request RemoveMemberRequestObject
+
+	request.TripId = tripId
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveMember(ctx, request.(RemoveMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveMemberResponseObject); ok {
+		if err := validResponse.VisitRemoveMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMember operation middleware
+func (sh *strictHandler) UpdateMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId) {
+	var request UpdateMemberRequestObject
+
+	request.TripId = tripId
+	request.UserId = userId
+
+	var body UpdateMemberJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateMember(ctx, request.(UpdateMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMemberResponseObject); ok {
+		if err := validResponse.VisitUpdateMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TransferTrip operation middleware
+func (sh *strictHandler) TransferTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request TransferTripRequestObject
+
+	request.TripId = tripId
+
+	var body TransferTripJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TransferTrip(ctx, request.(TransferTripRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TransferTrip")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TransferTripResponseObject); ok {
+		if err := validResponse.VisitTransferTripResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -26,6 +26,6 @@ describe("cn", () => {
   });
 
   it("lets a caller's class beat the component's own", () => {
-    expect(cn("bg-fajar px-4", "bg-rimba")).toBe("px-4 bg-rimba");
+    expect(cn("bg-tunas px-4", "bg-rimba")).toBe("px-4 bg-rimba");
   });
 });

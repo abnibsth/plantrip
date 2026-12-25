@@ -27,7 +27,7 @@ const TOKENS: { name: string; box: string; label: string }[] = [
   { name: "rimba", box: "bg-rimba", label: "text-awan" },
   { name: "daun", box: "bg-daun", label: "text-awan" },
   { name: "laut", box: "bg-laut", label: "text-awan" },
-  { name: "fajar", box: "bg-fajar", label: "text-tinta" },
+  { name: "tunas", box: "bg-tunas", label: "text-tinta" },
   { name: "matahari", box: "bg-matahari", label: "text-tinta" },
   { name: "kabut", box: "bg-kabut", label: "text-tinta" },
   { name: "awan", box: "bg-awan", label: "text-tinta" },

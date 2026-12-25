@@ -76,6 +76,7 @@ CREATE TABLE trip_invites (
     revoked_at  TIMESTAMPTZ,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX trip_invites_trip_idx ON trip_invites (trip_id);
 
 CREATE TABLE places (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -38,9 +38,17 @@ const browser = await bukaBrowser();
 let gagal = 0;
 
 for (const width of WIDTHS) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  // Reduced motion holds the name still: a click on the picker is also a mouse
+  // move, and that tilts it.
+  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
   await page.goto(url, { waitUntil: "load", timeout: 60_000 });
   await page.waitForTimeout(1200);
+
+  // Every place, not just the first: a longer name is a different layout.
+  for (const t of await page.locator("[data-hero-pemilih] button").all()) {
+  const tempat = (await t.textContent())?.trim() ?? "?";
+  await t.click();
+  await page.waitForTimeout(200);
 
   const hasil = await page.evaluate(() => {
     const nama = document.querySelector("[data-hero-nama]");
@@ -80,7 +88,9 @@ for (const width of WIDTHS) {
     // line-height below 1 the leading is negative and the glyphs overhang.
     const setengahLeading =
       (lineHeight - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2;
-    const baseline = n.top + setengahLeading + m.fontBoundingBoxAscent;
+    // Counted from the bottom, because a name may run to two lines and only
+    // the last one meets the ridge.
+    const baseline = n.bottom - lineHeight + setengahLeading + m.fontBoundingBoxAscent;
 
     // Ink height of the actual letters, not the em box.
     const tinggiHuruf = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
@@ -106,12 +116,14 @@ for (const width of WIDTHS) {
       okTutup && !hasil.tabrakan && !hasil.tabrakanPemilih && !hasil.scrollX;
     if (!ok) gagal++;
     console.log(
-      `${String(width).padStart(5)}px  tutup ${hasil.tutupMaks.toFixed(1).padStart(5)}%` +
+      `${String(width).padStart(5)}px  ${tempat.padEnd(10)}  tutup ${hasil.tutupMaks.toFixed(1).padStart(5)}%` +
         `  ${okTutup ? "ok  " : "GAGAL"}` +
         `  teks: ${hasil.tabrakan ? "TABRAKAN" : "ok"}` +
         `  pemilih: ${hasil.tabrakanPemilih ? "TABRAKAN" : "ok"}` +
         `  scroll-x: ${hasil.scrollX ? "ADA (GAGAL)" : "tidak"}`,
     );
+  }
+
   }
 
   await page.close();

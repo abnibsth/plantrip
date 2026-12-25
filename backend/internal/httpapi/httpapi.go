@@ -19,23 +19,27 @@ import (
 	"plantrip/backend/internal/auth"
 	"plantrip/backend/internal/config"
 	"plantrip/backend/internal/httpapi/apigen"
+	"plantrip/backend/internal/itinerary"
+	"plantrip/backend/internal/trip"
 )
 
 // Server implements the generated StrictServerInterface and holds the
 // dependencies every handler needs.
 type Server struct {
-	cfg     config.Config
-	log     *slog.Logger
-	auth    *auth.Service
-	handler http.Handler
+	cfg       config.Config
+	log       *slog.Logger
+	auth      *auth.Service
+	trips     *trip.Service
+	itinerary *itinerary.Service
+	handler   http.Handler
 }
 
 // Compile-time proof that every operation in openapi.yaml has a handler.
 var _ apigen.StrictServerInterface = (*Server)(nil)
 
 // New builds a Server with the routes from openapi.yaml registered.
-func New(cfg config.Config, log *slog.Logger, authSvc *auth.Service) *Server {
-	s := &Server{cfg: cfg, log: log, auth: authSvc}
+func New(cfg config.Config, log *slog.Logger, authSvc *auth.Service, svc Services) *Server {
+	s := &Server{cfg: cfg, log: log, auth: authSvc, trips: svc.Trips, itinerary: svc.Itinerary}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
