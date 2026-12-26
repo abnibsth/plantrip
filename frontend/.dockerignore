@@ -1,0 +1,8 @@
+.git
+.next
+.env*
+node_modules
+tmp-*
+*.tsbuildinfo
+next-env.d.ts
+scripts

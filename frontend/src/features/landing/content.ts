@@ -19,45 +19,6 @@ export const nav = {
   beranda: "Ke beranda",
 } as const;
 
-/**
- * The three places the hero can show. Picking one never happens on its own.
- * The first is what every visitor sees: the greenest of the three.
- *
- * Each `foto` is a real photograph of the place it is named after, listed in
- * docs/CREDITS.md. `alt` describes what is in the frame rather than repeating
- * the name, which the giant letters already say.
- */
-export const tempatHero = [
-  {
-    id: "bandung",
-    nama: "BANDUNG",
-    barisHp: ["BANDUNG"],
-    daerah: "Jawa Barat",
-    foto: "/foto/bandung.jpg",
-    alt: "Hamparan kebun teh berundak di dataran tinggi, berkabut tipis di antara bukit-bukitnya.",
-  },
-  {
-    id: "bromo",
-    nama: "BROMO",
-    /** Split for narrow screens, where a long name needs two lines. */
-    barisHp: ["BROMO"],
-    daerah: "Jawa Timur",
-    foto: "/foto/bromo.jpg",
-    alt: "Kaldera Tengger saat matahari terbit, lautan awan menutupi dasarnya dan puncak Semeru di kejauhan.",
-  },
-  {
-    id: "raja-ampat",
-    nama: "RAJA AMPAT",
-    // DESIGN.md section 6: "RAJA AMPAT" is written on two lines on a phone.
-    barisHp: ["RAJA", "AMPAT"],
-    daerah: "Papua Barat Daya",
-    foto: "/foto/raja-ampat.jpg",
-    alt: "Pemandangan dari udara gugusan pulau karst dengan laguna hijau toska di antaranya.",
-  },
-] as const;
-
-export type TempatHero = (typeof tempatHero)[number];
-
 export const hero = {
   jam: "05.12",
   // The H1 is this sentence, not the place name.
@@ -338,6 +299,7 @@ export const footer = {
       judul: "Mulai",
       tautan: [
         { label: "Masuk atau daftar", href: "/masuk" },
+        { label: "Kredit foto", href: "/kredit-foto" },
         { label: "Balik ke atas", href: "#" },
       ],
     },

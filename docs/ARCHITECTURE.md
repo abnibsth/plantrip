@@ -34,7 +34,8 @@ Go memegang semua logika bisnis dan data. Next.js hanya untuk tampilan. Jangan a
 plantrip/
 ├── CLAUDE.md
 ├── Makefile
-├── docker-compose.yml
+├── docker-compose.yml      # database untuk pengembangan
+├── deploy/                 # server produksi: Docker, Caddy, backup
 ├── .env.example
 ├── docs/
 ├── backend/
@@ -96,7 +97,9 @@ Untuk pengembangan, `DEV_LOGIN=true` menyediakan login pengguna contoh. Server h
 Web dan API harus terlihat sebagai satu origin supaya cookie sederhana.
 
 - **Lokal:** Next.js meneruskan `/api/*` ke `localhost:8081` lewat `rewrites`. WebSocket tersambung langsung ke `ws://localhost:8081/ws`.
-- **Produksi:** reverse proxy (misalnya Caddy) mengarahkan `/api/*` dan `/ws` ke Go, sisanya ke Next.js.
+- **Produksi:** Caddy mengarahkan `/api/*` ke Go dan sisanya ke Next.js. Berkasnya di `deploy/`, langkahnya di `docs/DEPLOY.md`. Jalur `/ws` ditambahkan bersama fitur real-time (Fase 3).
+
+**Batas permintaan ada di Go, per alamat, di memori.** Hanya ada satu proses API, jadi tidak perlu Redis. `X-Forwarded-For` cuma dipercaya kalau datang dari alamat privat, yaitu Caddy, dan yang dibaca cuma isian terakhirnya. Di `development` batas ini mati, karena skrip pemeriksa login berulang kali.
 
 ### Keputusan saat membangunnya
 
@@ -205,6 +208,8 @@ API_ORIGIN=http://localhost:8081
 NEXT_PUBLIC_WS_URL=ws://localhost:8081/ws
 NEXT_PUBLIC_MAP_STYLE_URL=
 ```
+
+Produksi memakai `deploy/.env`, contohnya di `deploy/.env.example`.
 
 Server memvalidasi konfigurasi saat menyala dan menyebut variabel mana yang kurang. Variabel untuk fitur yang belum aktif boleh kosong.
 

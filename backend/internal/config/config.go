@@ -131,6 +131,20 @@ func Load() (Config, error) {
 		problems = append(problems, "DEV_LOGIN must be false when APP_ENV=production")
 	}
 
+	// Without these a public server would start and nobody could sign in, or
+	// their session cookie would travel unencrypted.
+	if cfg.AppEnv == EnvProduction {
+		if !strings.HasPrefix(cfg.AppURL, "https://") {
+			problems = append(problems, "APP_URL must start with https:// when APP_ENV=production")
+		}
+		if cfg.GoogleClientID == "" {
+			problems = append(problems, "GOOGLE_CLIENT_ID is required when APP_ENV=production")
+		}
+		if cfg.GoogleClientSecret == "" {
+			problems = append(problems, "GOOGLE_CLIENT_SECRET is required when APP_ENV=production")
+		}
+	}
+
 	if len(problems) > 0 {
 		return Config{}, fmt.Errorf("invalid configuration:\n  - %s",
 			strings.Join(problems, "\n  - "))

@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 import type { IsiTrip } from "@/features/trip/trip-form";
 import { cn } from "@/lib/cn";
@@ -65,6 +66,12 @@ export function IdeTujuan({
           </li>
         ))}
       </ul>
+      <Link
+        href="/kredit-foto"
+        className="mt-2 inline-flex min-h-11 items-center text-small text-batu underline underline-offset-2 hover:text-tinta"
+      >
+        Kredit foto
+      </Link>
     </section>
   );
 }

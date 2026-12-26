@@ -4,7 +4,9 @@
 //   2. the hero text never overlaps the giant name
 //   3. the place picker never covers the giant name
 //   4. no horizontal page scroll at any width
-//   5. the hero text holds AA contrast over every one of the three photos
+//   5. the hero text holds AA contrast over every photo in the picker
+//   6. the giant name fits inside the screen
+//   7. on a slow connection the name waits for its photo; the arrows go round
 //
 // Eyeballing a screenshot cannot settle (1) or (5), so this reads the real
 // geometry and the real pixels out of the browser. Run against a server that
@@ -37,18 +39,34 @@ function kontras(a, b) {
 const browser = await bukaBrowser();
 let gagal = 0;
 
-for (const width of WIDTHS) {
-  // Reduced motion holds the name still: a click on the picker is also a mouse
-  // move, and that tilts it.
-  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+/** Opens the page and names every place in the picker. */
+async function buka(width, opsi = {}) {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, ...opsi });
   await page.goto(url, { waitUntil: "load", timeout: 60_000 });
   await page.waitForTimeout(1200);
+  const daftar = await page
+    .locator("[data-hero-tempat]")
+    .evaluateAll((semua) => semua.map((el) => el.dataset.heroTempat));
+  if (daftar.length < 2) throw new Error("pemilih tempat di hero tidak ketemu");
+  return { page, daftar };
+}
+
+/** Picks a place and waits until its photo has arrived and it is on screen. */
+async function pilih(page, id) {
+  await page.locator(`[data-hero-tempat="${id}"]`).click();
+  await page.locator(`[data-hero-nama="${id}"]`).waitFor({ timeout: 30_000 });
+}
+
+// The widths do not depend on each other, so they are measured side by side.
+await Promise.all(WIDTHS.map(async (width) => {
+  // Reduced motion holds the name still: a click on the picker is also a mouse
+  // move, and that tilts it.
+  const { page, daftar } = await buka(width, { reducedMotion: "reduce" });
 
   // Every place, not just the first: a longer name is a different layout.
-  for (const t of await page.locator("[data-hero-pemilih] button").all()) {
-  const tempat = (await t.textContent())?.trim() ?? "?";
-  await t.click();
-  await page.waitForTimeout(200);
+  for (const tempat of daftar) {
+  await pilih(page, tempat);
+  await page.waitForTimeout(150);
 
   const hasil = await page.evaluate(() => {
     const nama = document.querySelector("[data-hero-nama]");
@@ -102,6 +120,11 @@ for (const width of WIDTHS) {
       tabrakan: t.bottom > n.top,
       // The picker is drawn above the name, so any overlap hides letters.
       tabrakanPemilih: k.top < n.bottom && k.bottom > n.top && k.left < n.right && k.right > n.left,
+      // Phones have no room to spare around a long name.
+      keluarLayar: [...nama.querySelectorAll(".huruf")].some((el) => {
+        const h = el.getBoundingClientRect();
+        return h.left < 0 || h.right > document.documentElement.clientWidth;
+      }),
       scrollX:
         document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
@@ -113,13 +136,14 @@ for (const width of WIDTHS) {
   } else {
     const okTutup = hasil.tutupMaks <= BATAS && hasil.tutupMaks > 0;
     const ok =
-      okTutup && !hasil.tabrakan && !hasil.tabrakanPemilih && !hasil.scrollX;
+      okTutup && !hasil.tabrakan && !hasil.tabrakanPemilih && !hasil.keluarLayar && !hasil.scrollX;
     if (!ok) gagal++;
     console.log(
       `${String(width).padStart(5)}px  ${tempat.padEnd(10)}  tutup ${hasil.tutupMaks.toFixed(1).padStart(5)}%` +
         `  ${okTutup ? "ok  " : "GAGAL"}` +
         `  teks: ${hasil.tabrakan ? "TABRAKAN" : "ok"}` +
         `  pemilih: ${hasil.tabrakanPemilih ? "TABRAKAN" : "ok"}` +
+        `  lebar: ${hasil.keluarLayar ? "KELUAR LAYAR" : "ok"}` +
         `  scroll-x: ${hasil.scrollX ? "ADA (GAGAL)" : "tidak"}`,
     );
   }
@@ -127,7 +151,7 @@ for (const width of WIDTHS) {
   }
 
   await page.close();
-}
+}));
 
 // Contrast of the hero text over each photograph.
 //
@@ -137,17 +161,12 @@ for (const width of WIDTHS) {
 // Checked at 375 and 1440, because the scrim is a share of the hero's height
 // and the text sits at a different point in it on a phone.
 console.log("");
-for (const width of [375, 1440]) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
-  await page.goto(url, { waitUntil: "load", timeout: 60_000 });
-  await page.waitForTimeout(1500);
+await Promise.all([375, 1440].map(async (width) => {
+  const { page, daftar } = await buka(width);
 
-  const tombol = await page.locator("[data-hero-pemilih] button").all();
-
-  for (const [i, t] of tombol.entries()) {
-    const nama = (await t.textContent())?.trim() ?? `#${i}`;
-    await t.click();
-    // Let the cross-fade finish and the newly shown photo decode.
+  for (const nama of daftar) {
+    await pilih(page, nama);
+    // Let the cross-fade finish.
     await page.waitForTimeout(900);
 
     const kotak = await page.evaluate(() => {
@@ -163,7 +182,7 @@ for (const width of [375, 1440]) {
 
     // The text is painted over the background we want to measure, so hide it
     // for the shot. Visibility, not display, so nothing moves.
-    await page.addStyleTag({
+    const sembunyi = await page.addStyleTag({
       content: "[data-hero-teks] h1, [data-hero-teks] p { visibility: hidden }",
     });
 
@@ -198,8 +217,7 @@ for (const width of [375, 1440]) {
     }
 
     // Undo the hiding before the next place.
-    await page.reload({ waitUntil: "load" });
-    await page.waitForTimeout(600);
+    await sembunyi.evaluate((el) => el.remove());
 
     const okJudul = hasil.h1 >= BATAS_KONTRAS;
     const okIsi = hasil.isi >= BATAS_KONTRAS;
@@ -211,6 +229,40 @@ for (const width of [375, 1440]) {
     );
   }
 
+  await page.close();
+}));
+
+// A slow photo: the old place stays whole until the new one can replace it.
+{
+  const { page, daftar } = await buka(1440);
+  const nama = () => page.locator("[data-hero-nama]").getAttribute("data-hero-nama");
+  const periksa = (label, ok) => {
+    if (!ok) gagal++;
+    console.log(`${ok ? "ok   " : "GAGAL"}  ${label}`);
+  };
+  const awal = await nama();
+  // Three further on: not a neighbour, so not downloaded yet.
+  const jauh = daftar[(daftar.indexOf(awal) + 3) % daftar.length];
+  await page.route(
+    (u) => decodeURIComponent(u.href).includes(`${jauh}.jpg`),
+    async (rute) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await rute.continue();
+    },
+  );
+  console.log("");
+  await page.locator(`[data-hero-tempat="${jauh}"]`).click();
+  await page.waitForTimeout(500);
+  periksa("foto belum sampai: nama lama masih tampil", (await nama()) === awal);
+  await page.locator(`[data-hero-nama="${jauh}"]`).waitFor({ timeout: 15_000 });
+  periksa("foto sampai: nama ikut ganti", true);
+
+  await pilih(page, daftar.at(-1));
+  await page.getByRole("button", { name: "Pemandangan berikutnya" }).click();
+  await page.locator(`[data-hero-nama="${daftar[0]}"]`).waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Pemandangan sebelumnya" }).click();
+  await page.locator(`[data-hero-nama="${daftar.at(-1)}"]`).waitFor({ timeout: 15_000 });
+  periksa("panah berputar dari ujung ke ujung", true);
   await page.close();
 }
 

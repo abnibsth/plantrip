@@ -22,7 +22,7 @@ Kerjakan dari atas ke bawah. Satu nomor kira-kira satu sesi Claude Code dan satu
   - Hero dan semua bagian bergerak 3D mengikuti scroll, tanpa JavaScript tambahan. Ikon tab memakai logo PlanTrip (`icon.svg`, `favicon.ico`, `apple-icon.png`).
   - Bagian 15.00 sampai 19.30 jadi adegan yang bisa dimainkan: bagi koin di meja, isi tas, dan kemah malam.
 - [x] **1.3** Landing page: foto asli, versi HP, `prefers-reduced-motion`, dan cek performa.
-  - Sembilan foto dipasang lewat `frontend/scripts/siapkan-foto.mjs` (37,2 MB → 2,8 MB). Enam dipakai, tiga disimpan karena lokasinya belum pasti. Kolom fotografer, sumber, dan lisensi di `docs/CREDITS.md` **masih kosong** dan harus diisi sebelum rilis publik.
+  - Semua foto berlisensi bebas dan tercatat di `docs/CREDITS.md`, dengan halaman kredit publik di `/kredit-foto`. Foto yang izinnya tidak jelas sudah diganti atau dihapus.
 - [x] **1.4** Login Google, session, dan login pengembangan.
   - Login Google sudah dicoba dengan akun sungguhan di lokal. Tanpa `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `.env`, `/auth/google/start` menjawab `503 not_configured`. Redirect URI yang harus didaftarkan di konsol Google: `{APP_URL}/api/v1/auth/google/callback`.
   - `frontend/scripts/check-masuk.mjs` menjalani alur masuk–keluar di browser (375px dan 1440px). Skrip ini butuh database dan API hidup, jadi belum ikut CI seperti cek landing lainnya; itu bagian tugas 1.11.
@@ -69,8 +69,8 @@ Kerjakan dari atas ke bawah. Satu nomor kira-kira satu sesi Claude Code dan satu
 - [ ] **4.1** Upload, unduh, dan hapus dokumen. Pilih storage S3-compatible yang masih dirawat untuk lokal.
 - [ ] **4.2** Rekomendasi AI, validasi tempat, dan batas harian.
 - [ ] **4.3** Pilih penyedia peta dan pencarian untuk produksi.
-- [ ] **4.4** Periksa keamanan: hak akses, upload, rate limit, header, dan rahasia yang bocor.
-- [ ] **4.5** Deploy, backup database yang sudah dicoba dipulihkan, dan pencatatan error.
+- [ ] **4.4** Periksa keamanan: hak akses, upload, rate limit, header, dan rahasia yang bocor. *(Rate limit dan header sudah ada. Upload menunggu 4.1.)*
+- [ ] **4.5** Deploy, backup database yang sudah dicoba dipulihkan, dan pencatatan error. *(Berkas di `deploy/` dan panduan `docs/DEPLOY.md` sudah ada. Tinggal dipasang di server.)*
 
 ## Contoh prompt
 

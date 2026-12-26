@@ -12,49 +12,49 @@ Baris ditambahkan di perubahan yang sama dengan filenya.
   menamai tempat.
 - Simpan di `frontend/public/foto/<slug>.jpg`. `next/image` yang mengurus
   AVIF, WebP, dan ukuran turunannya.
-- Berkas aslinya diperkecil dengan `node frontend/scripts/siapkan-foto.mjs
-  <folder asal>`: sisi terpanjang maksimal 2000px, JPEG mutu 82. Sembilan foto
-  di bawah ini turun dari 37,2 MB jadi 2,8 MB.
+- Berkas aslinya diperkecil dari `frontend/` dengan `node
+  scripts/siapkan-foto.mjs <foto asal> <slug>`: sisi terpanjang maksimal
+  2000px, JPEG mutu 82.
 
 Delapan foto di bawah juga bisa dipilih sebagai sampul trip. Di sana namanya
 menggambarkan isinya ("Kebun teh", "Danau"), bukan tempatnya.
 
-Lima foto pertama di daftar juga dipakai di ide tujuan pada beranda, dengan nama
-tempatnya.
+`bandung.jpg`, `bromo.jpg`, `raja-ampat.jpg`, `padar.jpg`, dan `nusa-penida.jpg` juga dipakai
+di ide tujuan pada beranda, dengan nama tempatnya.
 
-## Daftar
+## Hero
 
-Fotografer, sumber, dan lisensi **belum terisi**. Foto-foto ini diberikan
-langsung oleh pemilik proyek, jadi datanya ada di sisi dia, bukan di sisi
-repo. Isi sebelum rilis publik: tanpa itu status lisensinya tidak bisa
-dibuktikan kalau ditanya.
+Semua dari Wikimedia Commons, diperkecil ke 1920px. Kreditnya tampil di hero.
+`bandung.jpg`, `bromo.jpg`, dan `raja-ampat.jpg` juga dipakai di peta 11.30,
+ide tujuan di beranda, dan sampul trip.
 
-| File | Lokasi sebenarnya | Dipakai di | Fotografer | Sumber | Lisensi |
+| File | Pilihan | Lokasi | Fotografer | Sumber | Lisensi | Diubah |
+|---|---|---|---|---|---|---|
+| `hero/danau-toba.jpg` | TOBA | Danau Toba, Sumatera Utara | Yurianto76 | https://commons.wikimedia.org/w/index.php?curid=132671401 | CC BY-SA 4.0 | ukuran saja |
+| `hero/belitung.jpg` | BELITUNG | Pantai Tanjung Tinggi, Belitung | Raflinoer32 | https://commons.wikimedia.org/w/index.php?curid=141671305 | CC BY-SA 4.0 | ukuran saja |
+| `bandung.jpg` | BANDUNG | Kebun Teh Rancabali, Kabupaten Bandung, Jawa Barat | Kerildoank | https://commons.wikimedia.org/w/index.php?curid=59618068 | CC BY-SA 4.0 | dipotong |
+| `hero/dieng.jpg` | DIENG | Telaga Warna, Dieng, Jawa Tengah | Ganjarmustika1904 | https://commons.wikimedia.org/w/index.php?curid=106146712 | CC BY-SA 4.0 | ukuran saja |
+| `hero/bromo.jpg`, `bromo.jpg` | BROMO | Gunung Bromo dari Penanjakan, Jawa Timur | Prianto Puji Anggriawan | https://commons.wikimedia.org/w/index.php?curid=72804938 | CC BY-SA 3.0 | dicerahkan, warnanya dikurangi |
+| `hero/bali.jpg` | BALI | Sawah Jatiluwih, Tabanan, Bali | Jorge Franganillo | https://commons.wikimedia.org/w/index.php?curid=93681259 | CC BY 2.0 | ukuran saja |
+| `hero/rinjani.jpg` | RINJANI | Danau Segara Anak dari puncak Rinjani, Lombok | Suryasriyama | https://commons.wikimedia.org/w/index.php?curid=90794229 | CC BY-SA 4.0 | ukuran saja |
+| `hero/padar.jpg` | PADAR | Pulau Padar, Taman Nasional Komodo, Nusa Tenggara Timur | Cems77 | https://commons.wikimedia.org/w/index.php?curid=90961315 | CC BY-SA 4.0 | dicerahkan |
+| `hero/derawan.jpg` | DERAWAN | Pulau Derawan, Berau, Kalimantan Timur | consigliere ivan | https://commons.wikimedia.org/w/index.php?curid=76182434 | CC BY 2.0 | digelapkan sedikit |
+| `hero/raja-ampat.jpg`, `raja-ampat.jpg` | RAJA AMPAT | Pulau Wayag, Raja Ampat, Papua Barat Daya | Rolandandika | https://commons.wikimedia.org/w/index.php?curid=90458094 | CC BY-SA 4.0 | ukuran saja |
+
+## Suasana, sampul trip, dan ide tujuan
+
+Semua dari Wikimedia Commons, diperkecil ke 1920px. Di tempatnya tampil, foto
+ini tidak punya ruang untuk keterangan. Kreditnya ada di halaman `/kredit-foto`,
+yang ditautkan dari footer, halaman masuk, beranda, dan form trip. Datanya di
+`frontend/src/features/kredit/foto.ts`.
+
+| File | Lokasi | Dipakai di | Fotografer | Sumber | Lisensi |
 |---|---|---|---|---|---|
-| `bromo.jpg` | Kaldera Tengger, Taman Nasional Bromo Tengger Semeru, Jawa Timur | Hero, pilihan "BROMO", dan peta 11.30 | _belum_ | _belum_ | _belum_ |
-| `bandung.jpg` | Kebun teh di dataran tinggi Bandung, Jawa Barat | Hero, pilihan "BANDUNG" | _belum_ | _belum_ | _belum_ |
-| `raja-ampat.jpg` | Gugusan karst Raja Ampat, Papua Barat Daya | Hero, pilihan "RAJA AMPAT", dan peta 11.30 | _belum_ | _belum_ | _belum_ |
-| `padar.jpg` | Pulau Padar, Taman Nasional Komodo, Nusa Tenggara Timur | Peta 11.30 | _belum_ | _belum_ | _belum_ |
-| `nusa-penida.jpg` | Pantai Kelingking, Nusa Penida, Bali | Halaman masuk, beranda, dan ruang trip | _belum_ | _belum_ | _belum_ |
-
-### Dipakai sebagai suasana, tanpa nama tempat
-
-Lokasi tiga foto ini belum pasti, dan aturan di atas melarang menebak. Jadi
-semuanya hanya jadi pemandangan latar: tanpa nama, tanpa keterangan, dan
-`alt` kosong. Jangan dipakai untuk menamai tempat sebelum lokasinya
-dipastikan. Fotografer, sumber, dan lisensinya juga **belum terisi**.
-
-| File | Dugaan lokasi | Dipakai di |
-|---|---|---|
-| `lombok.jpg` | Teluk di pesisir selatan Lombok, Nusa Tenggara Barat | Latar 11.30 |
-| `toba.jpg` | Danau Toba, Sumatera Utara | Foto 15.00 dan peta 11.30 |
-| `dieng.jpg` | Gunung Sindoro dari dataran tinggi Dieng, Jawa Tengah | Senja menuju 19.30 |
-
-### Disimpan, belum dipakai
-
-| File | Lokasi sebenarnya |
-|---|---|
-| `borobudur.jpg` | Candi Borobudur, Magelang, Jawa Tengah |
+| `nusa-penida.jpg` | Tebing Kelingking, Nusa Penida, Bali | Halaman masuk, ide tujuan, sampul | Chainwit. | https://commons.wikimedia.org/w/index.php?curid=163365350 | CC BY 4.0 |
+| `lombok.jpg` | Teluk Tanjung Aan, Lombok, Nusa Tenggara Barat | Latar 11.30, sampul | Dhika Ayu Agustin Cahyani | https://commons.wikimedia.org/w/index.php?curid=60531496 | CC BY-SA 4.0 |
+| `dieng.jpg` | Puncak Sikunir, Dieng, Jawa Tengah | Senja menuju 19.30, sampul | Gomboto | https://commons.wikimedia.org/w/index.php?curid=171045813 | CC BY 4.0 |
+| `toba.jpg` | Sama dengan `hero/danau-toba.jpg` | Foto 15.00, sampul | Yurianto76 | https://commons.wikimedia.org/w/index.php?curid=132671401 | CC BY-SA 4.0 |
+| `padar.jpg` | Sama dengan `hero/padar.jpg` | Ide tujuan, sampul | Cems77 | https://commons.wikimedia.org/w/index.php?curid=90961315 | CC BY-SA 4.0 |
 
 ### Kartu voting 08.00
 

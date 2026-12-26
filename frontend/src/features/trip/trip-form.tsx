@@ -187,6 +187,14 @@ export function TripForm({
             </label>
           ))}
         </div>
+        {/* A new tab, or the half-filled form would be lost. */}
+        <a
+          href="/kredit-foto"
+          target="_blank"
+          className="mt-1 inline-flex min-h-11 items-center text-small text-batu underline underline-offset-2 hover:text-tinta"
+        >
+          Kredit foto
+        </a>
         {errors.cover_url ? (
           <p role="alert" className="mt-1.5 text-small text-bahaya">
             {errors.cover_url.message}

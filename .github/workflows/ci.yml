@@ -159,6 +159,27 @@ jobs:
           node scripts/check-gerak.mjs http://localhost:3000/
           node scripts/check-langit.mjs
 
+  images:
+    name: Server images and Caddyfile
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # The values only have to exist: nothing is started here.
+      - name: Prepare settings
+        run: |
+          sed -e 's/^ACME_EMAIL=$/ACME_EMAIL=ci@example.com/' \
+              -e 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/' \
+              -e 's/^PLACES_USER_AGENT=$/PLACES_USER_AGENT=ci/' \
+              deploy/.env.example > deploy/.env
+
+      - name: Build
+        run: docker compose -f deploy/compose.yml build
+
+      - name: Check the Caddyfile
+        run: docker compose -f deploy/compose.yml run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+
   generated:
     name: Generated code is up to date
     runs-on: ubuntu-latest

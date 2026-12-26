@@ -36,6 +36,10 @@ type Server struct {
 	handler   http.Handler
 }
 
+// maxRequestBody is far above the largest form in the app. Uploads (task 4.1)
+// will go straight to storage, not through here.
+const maxRequestBody = 1 << 20
+
 // Compile-time proof that every operation in openapi.yaml has a handler.
 var _ apigen.StrictServerInterface = (*Server)(nil)
 
@@ -46,10 +50,16 @@ func New(cfg config.Config, log *slog.Logger, authSvc *auth.Service, svc Service
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	// No middleware.RealIP: it trusts X-Forwarded-For and friends blindly, so
-	// any client can forge its address. Add trusted-proxy parsing instead when
-	// a real client IP is actually needed (rate limiting).
+	// any client can forge its address. See clientKey in ratelimit.go.
 	r.Use(requestLogger(log))
 	r.Use(middleware.Recoverer)
+	r.Use(middleware.RequestSize(maxRequestBody))
+	// Answers are about one person. No cache on the way may keep them.
+	r.Use(middleware.SetHeader("Cache-Control", "no-store"))
+	// Off in development, where the browser checks sign in again and again.
+	if cfg.AppEnv != config.EnvDevelopment {
+		r.Use(newRateLimits().middleware)
+	}
 	// Before any handler runs: refuse state-changing requests from other
 	// origins, then resolve the session once for whoever needs it.
 	r.Use(s.checkOrigin)

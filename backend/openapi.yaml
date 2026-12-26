@@ -9,6 +9,9 @@ info:
 
     Endpoint ditambahkan bertahap mengikuti docs/TASKS.md.
 
+    Di luar development, setiap endpoint selain `/health` bisa menjawab `429`
+    dengan kode `rate_limited` dan header `Retry-After` dalam detik.
+
 servers:
   - url: /api/v1
     description: Relative so the browser keeps web and API on one origin.

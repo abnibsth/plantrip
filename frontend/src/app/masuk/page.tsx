@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { FOTO_MASUK } from "@/features/kredit/foto";
 import { safeNext } from "@/lib/next-path";
 
 import { PanelMasuk } from "./panel-masuk";
@@ -46,7 +47,7 @@ export default function MasukPage({ searchParams }: PageProps<"/masuk">) {
     <main className="flex min-h-svh flex-1 flex-col bg-awan lg:grid lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
       <div className="relative isolate h-64 shrink-0 overflow-hidden bg-malam sm:h-80 lg:h-auto">
         <Image
-          src="/foto/nusa-penida.jpg"
+          src={FOTO_MASUK.foto}
           alt=""
           fill
           priority
@@ -101,6 +102,12 @@ export default function MasukPage({ searchParams }: PageProps<"/masuk">) {
 
           <p className="mt-8 text-small text-batu">
             Dengan masuk, kamu setuju trip dan biayanya disimpan di akun ini.
+          </p>
+          <p className="mt-3 text-small text-batu">
+            Foto:{" "}
+            <Link href="/kredit-foto" className="underline underline-offset-2 hover:text-tinta">
+              {FOTO_MASUK.oleh}, {FOTO_MASUK.lisensi}
+            </Link>
           </p>
         </div>
       </div>

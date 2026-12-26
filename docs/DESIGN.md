@@ -132,7 +132,7 @@ Tinggi `100svh`. Susunan lapisan dari belakang ke depan:
 
 Lapisan 4 menempel persis di atas lapisan 1, jadi hurufnya tampak tenggelam di lanskap aslinya. Sebelumnya bagian ini siluet SVG gelap, dan akibatnya seperlima bawah layar jadi blok hitam kosong. Garis potongnya tetap SVG karena geometrinya harus pasti.
 
-Scrim di lapisan 2 memakai `mix-blend-mode: multiply` dengan warna `langit-hero`. Awan putih berubah jadi langit biru, bukan abu-abu, dan tidak ada piksel di belakang teks yang bisa lebih terang dari warna itu. Scrim penuh sampai 36% tinggi hero lalu habis di 62%, jadi separuh bawah foto bersih. `frontend/scripts/check-hero.mjs` mengambil sampel piksel asli di belakang teks untuk ketiga foto dan gagal di bawah 4.5.
+Scrim di lapisan 2 memakai `mix-blend-mode: multiply` dengan warna `langit-hero`. Awan putih berubah jadi langit biru, bukan abu-abu, dan tidak ada piksel di belakang teks yang bisa lebih terang dari warna itu. Scrim penuh sampai 36% tinggi hero lalu habis di 62%, jadi separuh bawah foto bersih. `frontend/scripts/check-hero.mjs` mengambil sampel piksel asli di belakang teks untuk setiap foto dan gagal di bawah 4.5.
 
 Di bawah scrim ada satu lapisan `mix-blend-mode: color` dengan warna yang sama, supaya langit kuning tidak berubah hijau.
 
@@ -150,7 +150,11 @@ Teks:
 >
 > **Tombol kedua:** Cari tempat jalan-jalan
 
-**Pemilih tempat.** Tiga pilihan di kanan bawah: Bandung, Bromo, Raja Ampat. Yang pertama tampil adalah Bandung, karena paling hijau. Memilih satu akan mengganti nama raksasa dan pemandangannya. Tidak berganti otomatis. Muat gambar pilihan lain setelah halaman selesai dimuat.
+**Pemilih tempat.** Sepuluh pilihan dari barat ke timur: Toba, Belitung, Bandung, Dieng, Bromo, Bali, Rinjani, Padar, Derawan, Raja Ampat. Bentuknya deretan foto kecil di kanan bawah dengan panah di kedua sisi; di HP deretannya bisa digeser. Nama tempat tidak ditulis di sana karena sudah jadi huruf raksasa. Memilih satu akan mengganti nama raksasa dan pemandangannya, begitu fotonya selesai diunduh.
+
+Pemandangan pembuka berganti setiap hari, tengah malam WIB, dan dipilih di server. Selama halaman terbuka, tidak ada yang berganti otomatis. Setelah halaman selesai dimuat, hanya foto tetangga kiri dan kanan yang ikut diunduh.
+
+Letak tempat dan kredit fotonya tampil di kiri bawah (di HP: di atas deretan foto). Datanya di `frontend/src/features/landing/tempat-hero.ts`. Menambah tempat berarti menambah satu baris di sana, satu foto berlisensi bebas, dan satu baris di `docs/CREDITS.md`.
 
 H1 adalah kalimat di atas, bukan nama tempat.
 

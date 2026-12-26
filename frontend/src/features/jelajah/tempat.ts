@@ -58,7 +58,7 @@ export interface Foto {
   sumber: string;
 }
 
-const LISENSI = {
+export const LISENSI = {
   "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
   "CC BY 2.5": "https://creativecommons.org/licenses/by/2.5/",
   "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",

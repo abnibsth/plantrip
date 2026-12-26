@@ -6,6 +6,10 @@ import type { NextConfig } from "next";
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8081";
 
 const nextConfig: NextConfig = {
+  // Only for frontend/Dockerfile. `next start`, which the checks use, does not
+  // work with it.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  poweredByHeader: false,
   images: {
     // AVIF first, WebP behind it (docs/DESIGN.md section 6). Next only offers
     // WebP by default; the order here is the order it tries against Accept.

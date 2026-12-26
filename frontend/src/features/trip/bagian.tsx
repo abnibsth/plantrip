@@ -21,9 +21,9 @@ export function pesanError(error: unknown): string {
 }
 
 /**
- * The covers on offer, described by what is in them and not by place name: some
- * of these locations are unconfirmed (docs/CREDITS.md), and a cover is the
- * owner's choice of mood, not a claim about where the trip goes.
+ * The covers on offer, described by what is in them and not by place name: a
+ * cover is the owner's choice of mood, not a claim about where the trip goes.
+ * Their photographers are on /kredit-foto.
  */
 export const SAMPUL = [
   { src: "/foto/bandung.jpg", nama: "Kebun teh" },

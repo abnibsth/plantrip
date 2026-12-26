@@ -106,8 +106,8 @@ export function SusunRute() {
       className={LANGIT.susunRute}
       latar={
         // The coast at noon. Anchored to the bottom and faded in at the top, so
-        // it stays behind the sheet and clear of the heading. The place is not
-        // confirmed (docs/CREDITS.md), so it is never named.
+        // it stays behind the sheet and clear of the heading. Credited on
+        // /kredit-foto.
         <div
           aria-hidden="true"
           className="absolute inset-x-0 bottom-0 -z-10 h-[62%] overflow-clip mask-[linear-gradient(180deg,transparent,black_35%)]"

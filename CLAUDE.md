@@ -15,6 +15,7 @@ Baca dokumen yang relevan sebelum mengerjakan sesuatu. Jangan baca semuanya seka
 | Struktur folder, auth, real-time, file, AI | `docs/ARCHITECTURE.md` |
 | Tabel, query, migration | `docs/DATABASE.md` |
 | Endpoint atau event WebSocket | `docs/API.md` |
+| Server, Docker, backup, atau rilis | `docs/DEPLOY.md` |
 | Menentukan langkah berikutnya | `docs/TASKS.md` |
 
 Kalau dokumen dan kode bertentangan, tanya dulu. Kalau keputusan berubah, perbarui dokumennya di perubahan yang sama.

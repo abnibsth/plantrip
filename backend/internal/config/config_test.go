@@ -24,6 +24,7 @@ func setEnv(t *testing.T, env map[string]string) {
 	for _, k := range []string{
 		"APP_ENV", "APP_URL", "API_PORT", "DATABASE_URL", "DEV_LOGIN",
 		"AI_DAILY_LIMIT", "PLACES_PROVIDER", "PLACES_USER_AGENT",
+		"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
 	} {
 		t.Setenv(k, "")
 	}
@@ -93,6 +94,31 @@ func TestLoadRejectsDevLoginInProduction(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "DEV_LOGIN") {
 		t.Errorf("error = %q, want it to name DEV_LOGIN", err)
+	}
+}
+
+// Each of these would leave a public server open or unusable.
+func TestLoadProductionNeedsHTTPSAndGoogle(t *testing.T) {
+	good := map[string]string{
+		"APP_ENV": "production", "APP_URL": "https://plantrip.example",
+		"DATABASE_URL":     "postgres://db/plantrip",
+		"GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "secret",
+	}
+	setEnv(t, good)
+	if _, err := config.Load(); err != nil {
+		t.Fatalf("Load() = %v, want no error", err)
+	}
+
+	for key, bad := range map[string]string{
+		"APP_URL": "http://plantrip.example", "GOOGLE_CLIENT_ID": "", "GOOGLE_CLIENT_SECRET": "",
+	} {
+		t.Run(key, func(t *testing.T) {
+			setEnv(t, good)
+			t.Setenv(key, bad)
+			if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), key) {
+				t.Errorf("Load() = %v, want an error naming %s", err, key)
+			}
+		})
 	}
 }
 

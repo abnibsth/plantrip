@@ -1,4 +1,4 @@
-import { Hero } from "@/features/landing/hero";
+import { HeroHariIni } from "@/features/landing/hero-hari-ini";
 import {
   BagiBiaya,
   JelajahAlam,
@@ -34,7 +34,7 @@ export default function LandingPage() {
         </svg>
       </div>
       <main>
-        <Hero />
+        <HeroHariIni />
         <JelajahAlam />
         <PilihTempat />
         <SusunRute />

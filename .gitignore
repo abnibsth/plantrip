@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Database backups on the server
+deploy/backups/
+
 # Go
 backend/bin/
 backend/tmp/

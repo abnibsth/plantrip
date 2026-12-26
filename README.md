@@ -102,6 +102,7 @@ frontend/           Next.js
   src/components/ui/  komponen dasar
   src/features/       fitur per bagian
   scripts/            pemeriksa berbasis browser
+deploy/             berkas server produksi: Docker, Caddy, backup
 docs/               PRD, arsitektur, database, API, desain, daftar tugas
 ```
 
@@ -114,6 +115,7 @@ docs/               PRD, arsitektur, database, API, desain, daftar tugas
 | [`docs/DATABASE.md`](docs/DATABASE.md) | Tabel, indeks, dan aturan query |
 | [`docs/API.md`](docs/API.md) | Daftar endpoint dan bentuk error |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Token warna, tipografi, gerak, dan rancangan landing page |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Menaruh PlanTrip di server, memperbarui, dan backup |
 | [`docs/TASKS.md`](docs/TASKS.md) | Urutan pengerjaan |
 | [`CLAUDE.md`](CLAUDE.md) | Aturan yang berlaku untuk siapa pun yang menulis kode di sini |
 
@@ -130,4 +132,4 @@ Beberapa keputusan yang sengaja dipegang ketat, karena melanggarnya menimbulkan 
 
 ## Catatan
 
-Foto di `frontend/public/foto/` dipakai di landing page, tapi kolom fotografer, sumber, dan lisensinya di [`docs/CREDITS.md`](docs/CREDITS.md) **masih kosong**. Isi dulu sebelum repo ini dipublikasikan atau di-deploy.
+Kredit foto dicatat di [`docs/CREDITS.md`](docs/CREDITS.md) dan tampil di halaman `/kredit-foto`. Setiap foto baru harus punya fotografer, sumber, dan lisensi di kedua tempat itu.

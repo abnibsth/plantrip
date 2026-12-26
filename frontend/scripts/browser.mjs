@@ -10,5 +10,10 @@ const channel = process.env.PLAYWRIGHT_CHANNEL ?? "msedge";
 export function bukaBrowser() {
   // "chromium" is not a channel, it is the bundled build: passing it as one
   // makes Playwright look for an install that is not there.
-  return chromium.launch(channel === "chromium" ? {} : { channel });
+  return chromium.launch({
+    ...(channel === "chromium" ? {} : { channel }),
+    // For trying the Docker stack on https://localhost, whose certificate
+    // Caddy signs itself.
+    args: process.env.IGNORE_CERT ? ["--ignore-certificate-errors"] : [],
+  });
 }

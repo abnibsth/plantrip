@@ -1,0 +1,37 @@
+# The only thing the internet can reach. Caddy fetches and renews the HTTPS
+# certificate of SITE_ADDRESS by itself.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		# 'unsafe-inline' stays for scripts: Next writes inline scripts into pages
+		# that are built ahead of time, where a nonce cannot be. The map tiles come
+		# from OpenFreeMap, and the Jelajah details embed a Google map.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; frame-src https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+		-X-Powered-By
+	}
+
+	# Invite links are keys: keep them out of search engines.
+	@private path /undangan/* /trips* /beranda* /masuk*
+	header @private X-Robots-Tag "noindex, nofollow"
+
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8081
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

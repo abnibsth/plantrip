@@ -34,7 +34,7 @@ Semua path diawali `/api/v1`. Kolom JSON memakai `snake_case`.
 | 409 | `poll_closed` | Voting sudah tutup |
 | 413 | `file_too_large` | Lebih dari 10 MB |
 | 422 | `validation_failed` | Rincian per kolom ada di `fields` |
-| 429 | `rate_limited` | Terlalu sering, atau kuota AI habis |
+| 429 | `rate_limited` | Terlalu sering, atau kuota AI habis. Header `Retry-After` berisi lama menunggu dalam detik |
 | 503 | `service_unavailable` | Layanan luar, misalnya pencarian tempat, sedang tidak menjawab |
 | 503 | `not_configured` | Fitur ada di kode, tapi kuncinya belum dipasang di server |
 
