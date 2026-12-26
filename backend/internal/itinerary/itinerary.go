@@ -38,6 +38,7 @@ func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 // scheduled. Times are "HH:MM".
 type Content struct {
 	Title         string
+	PlaceID       pgtype.UUID // invalid means no place
 	Day           *time.Time
 	StartTime     *string
 	EndTime       *string
@@ -51,6 +52,7 @@ type Content struct {
 type Patch struct {
 	Version       int32
 	Title         *string
+	PlaceID       *pgtype.UUID
 	Day           **time.Time
 	StartTime     **string
 	EndTime       **string
@@ -139,6 +141,22 @@ func Clock(t pgtype.Time) *string {
 	return &s
 }
 
+// checkPlace refuses a place that is not saved in this trip, whether it was
+// deleted meanwhile or belongs to somebody else.
+func checkPlace(ctx context.Context, q *store.Queries, tripID, placeID pgtype.UUID) error {
+	if !placeID.Valid {
+		return nil
+	}
+	_, err := q.GetPlace(ctx, store.GetPlaceParams{TripID: tripID, ID: placeID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &trip.InvalidError{Fields: map[string]string{"place_id": "Tempat ini sudah tidak ada di trip."}}
+	}
+	if err != nil {
+		return fmt.Errorf("itinerary: get place: %w", err)
+	}
+	return nil
+}
+
 // List returns every item in day order, unscheduled ones last.
 func (s *Service) List(ctx context.Context, tripID, userID pgtype.UUID) ([]store.ItineraryItem, error) {
 	q := store.New(s.pool)
@@ -160,6 +178,9 @@ func (s *Service) Create(ctx context.Context, tripID, userID pgtype.UUID, c Cont
 		if err != nil {
 			return err
 		}
+		if err := checkPlace(ctx, q, tripID, r.PlaceID); err != nil {
+			return err
+		}
 		position, err := makeRoom(ctx, q, tripID, pgtype.UUID{}, r.day, r.start)
 		if err != nil {
 			return err
@@ -167,7 +188,7 @@ func (s *Service) Create(ctx context.Context, tripID, userID pgtype.UUID, c Cont
 		out, err = q.CreateItineraryItem(ctx, store.CreateItineraryItemParams{
 			TripID: tripID, Day: r.day, Position: position, Title: r.Title,
 			StartTime: r.start, EndTime: r.end, Note: r.Note, Category: r.Category,
-			EstimatedCost: r.EstimatedCost, CreatedBy: userID,
+			EstimatedCost: r.EstimatedCost, CreatedBy: userID, PlaceID: r.PlaceID,
 		})
 		if err != nil {
 			return fmt.Errorf("itinerary: create: %w", err)
@@ -198,12 +219,16 @@ func (s *Service) Update(ctx context.Context, tripID, userID, itemID pgtype.UUID
 			oldDay = &old.Day.Time
 		}
 		r, err := Content{
-			Title: or(p.Title, old.Title), Day: or(p.Day, oldDay),
+			Title: or(p.Title, old.Title), PlaceID: or(p.PlaceID, old.PlaceID), Day: or(p.Day, oldDay),
 			StartTime: or(p.StartTime, Clock(old.StartTime)), EndTime: or(p.EndTime, Clock(old.EndTime)),
 			Note: or(p.Note, old.Note), Category: or(p.Category, old.Category),
 			EstimatedCost: or(p.EstimatedCost, old.EstimatedCost),
 		}.check(t)
 		if err != nil {
+			return err
+		}
+
+		if err := checkPlace(ctx, q, tripID, r.PlaceID); err != nil {
 			return err
 		}
 
@@ -217,7 +242,7 @@ func (s *Service) Update(ctx context.Context, tripID, userID, itemID pgtype.UUID
 		out, err = q.UpdateItineraryItem(ctx, store.UpdateItineraryItemParams{
 			TripID: tripID, ID: itemID, Day: r.day, Position: position, Title: r.Title,
 			StartTime: r.start, EndTime: r.end, Note: r.Note, Category: r.Category,
-			EstimatedCost: r.EstimatedCost,
+			EstimatedCost: r.EstimatedCost, PlaceID: r.PlaceID,
 		})
 		if err != nil {
 			return fmt.Errorf("itinerary: update: %w", err)

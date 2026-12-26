@@ -42,8 +42,9 @@ type Config struct {
 	S3AccessKeyID     string
 	S3SecretAccessKey string
 
-	PlacesProvider string
-	PlacesAPIKey   string
+	PlacesProvider  string
+	PlacesAPIKey    string
+	PlacesUserAgent string
 
 	AIProvider   string
 	AIAPIKey     string
@@ -74,6 +75,7 @@ func Load() (Config, error) {
 		S3SecretAccessKey:  lookup("S3_SECRET_ACCESS_KEY", ""),
 		PlacesProvider:     lookup("PLACES_PROVIDER", "nominatim"),
 		PlacesAPIKey:       lookup("PLACES_API_KEY", ""),
+		PlacesUserAgent:    lookup("PLACES_USER_AGENT", "trip-planner-dev/1.0"),
 		AIProvider:         lookup("AI_PROVIDER", ""),
 		AIAPIKey:           lookup("AI_API_KEY", ""),
 		AIModel:            lookup("AI_MODEL", ""),
@@ -84,6 +86,11 @@ func Load() (Config, error) {
 	default:
 		problems = append(problems, fmt.Sprintf(
 			"APP_ENV is %q, want one of development, staging, production", cfg.AppEnv))
+	}
+
+	if cfg.PlacesProvider != "nominatim" {
+		problems = append(problems, fmt.Sprintf(
+			"PLACES_PROVIDER is %q, want nominatim", cfg.PlacesProvider))
 	}
 
 	port, err := intVar("API_PORT", 8081)

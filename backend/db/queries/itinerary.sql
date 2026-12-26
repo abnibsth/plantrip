@@ -14,14 +14,14 @@ ORDER BY position;
 
 -- name: CreateItineraryItem :one
 INSERT INTO itinerary_items
-    (trip_id, day, position, title, start_time, end_time, note, category, estimated_cost, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    (trip_id, day, position, title, start_time, end_time, note, category, estimated_cost, created_by, place_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING *;
 
 -- name: UpdateItineraryItem :one
 UPDATE itinerary_items
 SET day = $3, position = $4, title = $5, start_time = $6, end_time = $7, note = $8,
-    category = $9, estimated_cost = $10, version = version + 1, updated_at = now()
+    category = $9, estimated_cost = $10, place_id = $11, version = version + 1, updated_at = now()
 WHERE trip_id = $1 AND id = $2
 RETURNING *;
 

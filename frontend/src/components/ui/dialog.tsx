@@ -49,6 +49,11 @@ export function Dialog({
     } else if (!open && el.open) {
       el.close();
     }
+    // Next.js keeps the page we came from alive but hidden. A modal left open
+    // there would make the new page impossible to click.
+    return () => {
+      if (el.open) el.close();
+    };
   }, [open]);
 
   // Escape fires `cancel`; tell the parent so its state matches reality.

@@ -1,31 +1,26 @@
-// Draws public/peta/nusa-penida.svg from OpenStreetMap data.
+// Draws public/peta/indonesia.svg, the first thing seen in the 11.30 section
+// while the real map is on its way, and all there is without WebGL2.
 //
-//   node scripts/buat-peta.mjs [saved-overpass-answer.json]
+//   node scripts/buat-peta.mjs [saved ne_50m_admin_0_countries.geojson]
 //
-// The landing page has a 180 KB JavaScript budget and a map library alone is
-// larger than that, so the map is drawn once, here, and shipped as an image.
-// The coast and the roads are the real ones. The frame and the projection come
-// from src/features/landing/peta.ts, which the pins use as well.
+// The frame and the projection come from src/features/landing/peta.ts, which
+// the pins and the real map use as well.
 //
-// Data: (c) OpenStreetMap contributors, ODbL. The credit under the map is
-// required by that licence; see docs/CREDITS.md.
+// Data: Natural Earth, public domain.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
-import { LEBAR, TINGGI, proyeksi } from "../src/features/landing/peta.ts";
+import { GAMBAR, proyeksi } from "../src/features/landing/peta.ts";
 
-const KUERI = `[out:json][timeout:50][bbox:-8.86,115.40,-8.64,115.66];
-(way["natural"="coastline"];way["highway"~"^(primary|secondary|tertiary|unclassified)$"];);
-out geom tags;`;
+const SUMBER = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson";
+/** Pixels per frame width. */
+const SKALA = 1000;
+const LEBAR = SKALA * GAMBAR.lebar;
+const TINGGI = SKALA * GAMBAR.tinggi;
 
 async function ambil() {
   if (process.argv[2]) return JSON.parse(await readFile(process.argv[2], "utf8"));
-  const res = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "User-Agent": "static-map-builder/1.0" },
-    body: new URLSearchParams({ data: KUERI }),
-    signal: AbortSignal.timeout(55_000),
-  });
-  if (!res.ok) throw new Error(`Overpass menjawab ${res.status}`);
+  const res = await fetch(SUMBER, { headers: { "User-Agent": "static-map-builder/1.0" }, signal: AbortSignal.timeout(55_000) });
+  if (!res.ok) throw new Error(`Natural Earth menjawab ${res.status}`);
   return res.json();
 }
 
@@ -51,64 +46,64 @@ function sederhanakan(titik, batas) {
     if (d > jauh) [jauh, di] = [d, i];
   }
   if (jauh <= batas) return [a, b];
-  return [
-    ...sederhanakan(titik.slice(0, di + 1), batas).slice(0, -1),
-    ...sederhanakan(titik.slice(di), batas),
+  return [...sederhanakan(titik.slice(0, di + 1), batas).slice(0, -1), ...sederhanakan(titik.slice(di), batas)];
+}
+
+/** Sutherland-Hodgman against the frame, so far countries cost nothing. */
+function potong(titik) {
+  const m = 20;
+  const sisi = [
+    [(p) => p[0] + m, 0, -m], [(p) => LEBAR + m - p[0], 0, LEBAR + m],
+    [(p) => p[1] + m, 1, -m], [(p) => TINGGI + m - p[1], 1, TINGGI + m],
   ];
+  let hasil = titik;
+  for (const [dalam] of sisi) {
+    const masuk = hasil;
+    hasil = [];
+    for (let i = 0; i < masuk.length; i++) {
+      const [a, b] = [masuk.at(i - 1), masuk[i]];
+      const [da, db] = [dalam(a), dalam(b)];
+      if (da >= 0 !== db >= 0) hasil.push([a[0] + ((b[0] - a[0]) * da) / (da - db), a[1] + ((b[1] - a[1]) * da) / (da - db)]);
+      if (db >= 0) hasil.push(b);
+    }
+  }
+  return hasil;
 }
 
-const keTitik = (w) =>
-  w.geometry.map((g) => {
-    const { x, y } = proyeksi(g.lat, g.lon);
-    return [x, y];
-  });
-const d = (titik) => "M" + titik.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
-const sama = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
-
-const { elements } = await ambil();
-
-// Coastline arrives as loose ways; join them end to start into closed islands.
-const sisa = elements.filter((e) => e.tags?.natural === "coastline").map(keTitik);
-const pulau = [];
-while (sisa.length) {
-  let cincin = sisa.pop();
-  while (!sama(cincin[0], cincin.at(-1))) {
-    const i = sisa.findIndex((w) => sama(w[0], cincin.at(-1)));
-    if (i < 0) break;
-    cincin = cincin.concat(sisa.splice(i, 1)[0].slice(1));
-  }
-  if (!sama(cincin[0], cincin.at(-1))) {
-    console.warn("garis pantai yang tidak tertutup dilewati");
-    continue;
-  }
-  const xs = cincin.map((p) => p[0]);
-  // Rocks smaller than a few pixels are noise at this size.
-  if (Math.max(...xs) - Math.min(...xs) > 4) pulau.push(cincin);
-}
-
-const darat = pulau.map((c) => d(sederhanakan(c, 0.35)) + "Z").join("");
-const jalan = (jenis, batas) =>
-  elements
-    .filter((e) => jenis.includes(e.tags?.highway))
-    .map((e) => d(sederhanakan(keTitik(e), batas)))
+const jalur = (feature) =>
+  (feature.geometry.type === "Polygon" ? [feature.geometry.coordinates] : feature.geometry.coordinates)
+    .flat()
+    .map((cincin) =>
+      potong(
+        cincin.map(([lng, lat]) => {
+          const { x, y } = proyeksi(Math.max(-80, Math.min(80, lat)), lng);
+          return [x * SKALA + LEBAR / 2, y * SKALA + TINGGI / 2];
+        }),
+      ),
+    )
+    .filter((c) => c.length > 3)
+    .map((c) => sederhanakan(c, 0.5))
+    .filter((c) => c.length > 3)
+    .map((c) => `M${c.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`)
     .join("");
+
+const { features } = await ambil();
+const indonesia = features.filter((f) => f.properties.ADMIN === "Indonesia").map(jalur).join("");
+const tetangga = features.filter((f) => f.properties.ADMIN !== "Indonesia").map(jalur).join("");
 
 const awan = token("awan");
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LEBAR} ${TINGGI}">
-<!-- Dibuat oleh scripts/buat-peta.mjs. Data (c) OpenStreetMap contributors, ODbL. -->
-<defs><path id="p" d="${darat}"/></defs>
+<!-- Dibuat oleh scripts/buat-peta.mjs. Data: Natural Earth, domain publik. -->
+<defs><path id="i" d="${indonesia}"/><path id="t" d="${tetangga}"/></defs>
 <rect width="${LEBAR}" height="${TINGGI}" fill="${token("toska")}"/>
 <g stroke-linejoin="round" stroke="${awan}">
-<use href="#p" stroke-width="34" stroke-opacity=".16"/>
-<use href="#p" stroke-width="16" stroke-opacity=".28"/>
+<g stroke-width="16" stroke-opacity=".16"><use href="#i"/><use href="#t"/></g>
+<g stroke-width="7" stroke-opacity=".28"><use href="#i"/><use href="#t"/></g>
 </g>
-<use href="#p" fill="${token("pucuk")}" stroke="${token("pasir")}" stroke-width="3" stroke-linejoin="round"/>
-<g fill="none" stroke="${awan}" stroke-linecap="round" stroke-linejoin="round">
-<path stroke-width=".9" stroke-opacity=".6" d="${jalan(["unclassified"], 0.6)}"/>
-<path stroke-width="2" d="${jalan(["primary", "secondary", "tertiary"], 0.4)}"/>
-</g>
+<use href="#t" fill="${token("langit-sore")}"/>
+<use href="#i" fill="${token("pucuk")}" stroke="${token("pasir")}" stroke-width="1.2" stroke-linejoin="round"/>
 </svg>
 `;
 await mkdir("public/peta", { recursive: true });
-await writeFile("public/peta/nusa-penida.svg", svg);
-console.log(`${pulau.length} pulau, ${(svg.length / 1024).toFixed(0)} KB`);
+await writeFile("public/peta/indonesia.svg", svg);
+console.log(`${(svg.length / 1024).toFixed(0)} KB`);

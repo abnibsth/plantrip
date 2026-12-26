@@ -71,6 +71,12 @@ func View(ctx context.Context, q *store.Queries, tripID, userID pgtype.UUID) err
 	return authorize(ctx, q, tripID, userID, Viewer)
 }
 
+// Edit checks that a person may change a trip, for work that writes nothing and
+// so needs no lock. Anything that writes goes through Change.
+func Edit(ctx context.Context, q *store.Queries, tripID, userID pgtype.UUID) error {
+	return authorize(ctx, q, tripID, userID, Editor)
+}
+
 // Change runs fn in a transaction that holds the trip's row lock, after
 // checking the person's role.
 //

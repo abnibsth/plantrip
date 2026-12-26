@@ -17,6 +17,10 @@ export type Category = components["schemas"]["Category"];
 export type ItineraryItem = components["schemas"]["ItineraryItem"];
 export type ItineraryItemCreate = components["schemas"]["ItineraryItemCreate"];
 export type ItineraryItemUpdate = components["schemas"]["ItineraryItemUpdate"];
+export type Place = components["schemas"]["Place"];
+export type PlaceCreate = components["schemas"]["PlaceCreate"];
+export type PlaceUpdate = components["schemas"]["PlaceUpdate"];
+export type PlaceResult = components["schemas"]["PlaceResult"];
 export type ErrorCode = components["schemas"]["ErrorCode"];
 
 /**

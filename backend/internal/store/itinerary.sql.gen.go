@@ -13,8 +13,8 @@ import (
 
 const createItineraryItem = `-- name: CreateItineraryItem :one
 INSERT INTO itinerary_items
-    (trip_id, day, position, title, start_time, end_time, note, category, estimated_cost, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    (trip_id, day, position, title, start_time, end_time, note, category, estimated_cost, created_by, place_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING id, trip_id, place_id, day, position, title, start_time, end_time, note, category, estimated_cost, created_by, version, created_at, updated_at
 `
 
@@ -29,6 +29,7 @@ type CreateItineraryItemParams struct {
 	Category      string      `json:"category"`
 	EstimatedCost int64       `json:"estimated_cost"`
 	CreatedBy     pgtype.UUID `json:"created_by"`
+	PlaceID       pgtype.UUID `json:"place_id"`
 }
 
 func (q *Queries) CreateItineraryItem(ctx context.Context, arg CreateItineraryItemParams) (ItineraryItem, error) {
@@ -43,6 +44,7 @@ func (q *Queries) CreateItineraryItem(ctx context.Context, arg CreateItineraryIt
 		arg.Category,
 		arg.EstimatedCost,
 		arg.CreatedBy,
+		arg.PlaceID,
 	)
 	var i ItineraryItem
 	err := row.Scan(
@@ -251,7 +253,7 @@ func (q *Queries) UnscheduleOutside(ctx context.Context, arg UnscheduleOutsidePa
 const updateItineraryItem = `-- name: UpdateItineraryItem :one
 UPDATE itinerary_items
 SET day = $3, position = $4, title = $5, start_time = $6, end_time = $7, note = $8,
-    category = $9, estimated_cost = $10, version = version + 1, updated_at = now()
+    category = $9, estimated_cost = $10, place_id = $11, version = version + 1, updated_at = now()
 WHERE trip_id = $1 AND id = $2
 RETURNING id, trip_id, place_id, day, position, title, start_time, end_time, note, category, estimated_cost, created_by, version, created_at, updated_at
 `
@@ -267,6 +269,7 @@ type UpdateItineraryItemParams struct {
 	Note          string      `json:"note"`
 	Category      string      `json:"category"`
 	EstimatedCost int64       `json:"estimated_cost"`
+	PlaceID       pgtype.UUID `json:"place_id"`
 }
 
 func (q *Queries) UpdateItineraryItem(ctx context.Context, arg UpdateItineraryItemParams) (ItineraryItem, error) {
@@ -281,6 +284,7 @@ func (q *Queries) UpdateItineraryItem(ctx context.Context, arg UpdateItineraryIt
 		arg.Note,
 		arg.Category,
 		arg.EstimatedCost,
+		arg.PlaceID,
 	)
 	var i ItineraryItem
 	err := row.Scan(

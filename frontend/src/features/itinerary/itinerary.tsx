@@ -1,35 +1,76 @@
 "use client";
 
-import { Clock, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { List, Map as IkonPeta, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { Button, useToast } from "@/components/ui";
+import { useTempat } from "@/features/tempat/api";
+import { CariTempat } from "@/features/tempat/cari-tempat";
+import { TaruhPin } from "@/features/tempat/taruh-pin";
 import { GagalMuat, Konfirmasi, Rangka } from "@/features/trip/bagian";
 import { useTripIni } from "@/features/trip/ruang";
 import { daftarHari, hariIni } from "@/features/trip/waktu";
-import type { ItineraryItem, Trip } from "@/lib/api/client";
+import type { ItineraryItem, Place, Trip } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
-import { formatJam, formatRupiah, formatTanggal } from "@/lib/format";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { geserKe } from "@/lib/geser";
+import { useLebar } from "@/lib/use-lebar";
 
 import { useHapusItem, useItinerary } from "./api";
+import { Hari } from "./hari";
 import { ItemForm } from "./item-form";
-import { jumlahBiaya, KATEGORI } from "./kategori";
+import { jumlahBiaya } from "./kategori";
+import { PanelPeta } from "./panel-peta";
+import { susunTitik, type Titik } from "./titik";
 
 /** What the form is open for: a new item on a day, or an existing one. */
-type Buka = { hari: string; item?: ItineraryItem };
+type Buka = { hari: string; item?: ItineraryItem; awal?: { title: string; place_id: string } };
+
+const KOSONG: readonly Place[] = [];
+
+/** ?peta= value for putting down a new pin. Anything else is the id of a place. */
+const PIN_BARU = "baru";
 
 export function Itinerary() {
+  const ke = useSearchParams().get("peta");
+  // A link to another place starts over instead of keeping the last selection.
+  return <Rencana key={ke} ke={ke} />;
+}
+
+function Rencana({ ke }: { ke: string | null }) {
   const trip = useTripIni();
   const toast = useToast();
   const { data: items, error, refetch } = useItinerary(trip.id);
+  const { data: tempat, error: errorTempat, refetch: refetchTempat } = useTempat(trip.id);
+  const places = tempat ?? KOSONG;
   const hapus = useHapusItem(trip.id);
+  const bisaUbah = trip.role !== "viewer";
+
   const [buka, setBuka] = useState<Buka | null>(null);
   const [buang, setBuang] = useState<ItineraryItem | null>(null);
+  const [cari, setCari] = useState(false);
 
-  const bisaUbah = trip.role !== "viewer";
-  const hari = daftarHari(trip);
+  // One day, or everything. Goes for the list and the map alike.
+  const [saring, setSaring] = useState<string | null>(null);
+  const [pilihan, setPilihan] = useState(ke === PIN_BARU ? null : ke);
+  const [terbang, setTerbang] = useState(pilihan ? { id: pilihan } : null);
+  // Below xl only one of the two fits.
+  const [tampilan, setTampilan] = useState<"daftar" | "peta">(ke ? "peta" : "daftar");
+  const lebar = useLebar();
+  const [menaruh, setMenaruh] = useState(ke === PIN_BARU && bisaUbah);
+  const [titikBaru, setTitikBaru] = useState<{ lat: number; lng: number } | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const kartu = useRef<HTMLDivElement>(null);
+
+  const hari = useMemo(() => daftarHari(trip), [trip]);
   const kini = hariIni(trip.timezone);
+  // The trip may have been shortened while that day was being shown.
+  const satu = saring && hari.includes(saring) ? saring : null;
+  const { titik, garis, nomor } = useMemo(() => susunTitik(hari, items ?? [], places, satu), [hari, items, places, satu]);
   const belum = items?.filter((i) => i.day === null) ?? [];
+  // During the trip, today is the likely answer; before it, day one.
+  const hariBaru = satu ?? (hari.includes(kini) ? kini : hari[0]!);
 
   const aksi = bisaUbah
     ? {
@@ -42,8 +83,51 @@ export function Itinerary() {
       }
     : undefined;
 
+  const gantiHari = (h: string | null) => {
+    setSaring(h);
+    setPilihan(null);
+    setTerbang(null);
+  };
+
+  /** From the list: show it on the map. */
+  const keMap = useCallback(
+    (id: string) => {
+      setPilihan(id);
+      setTerbang({ id });
+      if (lebar) return;
+      setTampilan("peta");
+      sesudahGambar(() => geserKe(panel.current, "start"));
+    },
+    [lebar],
+  );
+
+  /** From the map: show it in the list, or below the map when there is no list. */
+  const dariPin = useCallback(
+    (id: string) => {
+      setPilihan(id);
+      const item = items?.find((i) => i.place_id === id && i.day !== null);
+      sesudahGambar(() => geserKe(lebar && item ? document.getElementById(`item-${item.id}`) : kartu.current, lebar ? "center" : "nearest"));
+    },
+    [items, lebar],
+  );
+
+  const keDaftar = (t: Titik) => {
+    setTampilan("daftar");
+    sesudahGambar(() => geserKe(document.getElementById(`item-${t.kunjungan[0]!.item.id}`), "center"));
+  };
+
+  const mulaiTaruh = () => {
+    setCari(false);
+    setPilihan(null);
+    setTampilan("peta");
+    setMenaruh(true);
+  };
+
+  const petaTampil = lebar || tampilan === "peta";
+
   return (
-    <div>
+    // On a wide screen the map borrows room from the empty margin beside it.
+    <div className="xl:-mr-[clamp(0rem,calc((100vw-74rem)/2),10rem)]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-h2 font-extrabold text-tinta">Itinerary</h1>
@@ -55,8 +139,7 @@ export function Itinerary() {
           <Button
             variant="utama"
             icon={<Plus size={20} strokeWidth={1.75} aria-hidden="true" />}
-            // During the trip, today is the likely answer; before it, day one.
-            onClick={() => setBuka({ hari: hari.includes(kini) ? kini : hari[0]! })}
+            onClick={() => setBuka({ hari: hariBaru })}
           >
             Tambah kegiatan
           </Button>
@@ -75,58 +158,144 @@ export function Itinerary() {
         </div>
       ) : (
         <>
-          {/* Straight to a day, once there are enough of them to scroll past. */}
-          {hari.length > 2 ? (
-            <nav aria-label="Lompat ke hari" className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-              {hari.map((tanggal, i) => (
-                <a
-                  key={tanggal}
-                  href={`#hari-${i + 1}`}
+          <div role="group" aria-label="Tampilan" className="mt-6 grid grid-cols-2 gap-1 rounded-button bg-tinta/5 p-1 xl:hidden">
+            {(["daftar", "peta"] as const).map((v) => {
+              const Ikon = v === "daftar" ? List : IkonPeta;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={tampilan === v}
+                  onClick={() => setTampilan(v)}
                   className={cn(
-                    "flex min-h-11 shrink-0 items-center rounded-button border px-4 text-small font-semibold",
-                    tanggal === kini
-                      ? "border-laut bg-laut text-awan"
-                      : "border-batu/25 bg-awan text-tinta hover:border-laut",
+                    "inline-flex min-h-11 items-center justify-center gap-2 rounded-button text-base font-semibold transition-colors duration-150",
+                    tampilan === v ? "bg-awan text-tinta shadow-[0_1px_3px_rgb(16_35_31_/_0.2)]" : "text-batu hover:text-tinta",
                   )}
                 >
-                  Hari {i + 1}
-                </a>
+                  <Ikon size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {v === "daftar" ? "Daftar" : "Peta"}
+                </button>
+              );
+            })}
+          </div>
+
+          {hari.length > 1 ? (
+            <div role="group" aria-label="Pilih hari" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 xl:mt-6">
+              {[null, ...hari].map((h, i) => (
+                <button
+                  key={h ?? "semua"}
+                  type="button"
+                  aria-pressed={h === satu}
+                  onClick={() => gantiHari(h)}
+                  className={cn(
+                    "min-h-11 shrink-0 rounded-button border px-4 text-small font-semibold transition-colors duration-150",
+                    h === satu ? "border-laut bg-laut text-awan" : "border-batu/25 bg-awan text-tinta hover:border-laut",
+                  )}
+                >
+                  {h ? `Hari ${i}` : "Semua"}
+                  {h === kini ? <span className="font-normal"> · hari ini</span> : null}
+                </button>
               ))}
-            </nav>
+            </div>
           ) : null}
 
-          <div className="mt-6 flex flex-col gap-6">
-            {hari.map((tanggal, i) => (
-              <Hari
-                key={tanggal}
-                id={`hari-${i + 1}`}
-                judul={`Hari ${i + 1}`}
-                keterangan={formatTanggal(tanggal) + (tanggal === kini ? " · hari ini" : "")}
-                kosong={aksi ? "Masih kosong. Mau ke mana hari ini?" : "Belum ada kegiatan."}
-                trip={trip}
-                items={items.filter((item) => item.day === tanggal)}
-                onTambah={aksi ? () => aksi.onTambah(tanggal) : undefined}
-                aksi={aksi}
-              />
-            ))}
-            {belum.length > 0 ? (
-              <Hari
-                id="belum"
-                judul="Belum dijadwalkan"
-                keterangan="Ide yang belum dapat hari"
-                kosong=""
-                trip={trip}
-                items={belum}
-                onTambah={aksi ? () => aksi.onTambah("") : undefined}
-                aksi={aksi}
-              />
+          <div className="mt-4 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+            <div className={cn("flex min-w-0 flex-col gap-6", tampilan === "peta" && "max-xl:hidden")}>
+              {hari.map((tanggal, i) =>
+                satu && satu !== tanggal ? null : (
+                  <Hari
+                    key={tanggal}
+                    id={`hari-${i + 1}`}
+                    judul={`Hari ${i + 1}`}
+                    keterangan={formatTanggal(tanggal) + (tanggal === kini ? " · hari ini" : "")}
+                    kosong={aksi ? "Masih kosong. Mau ke mana hari ini?" : "Belum ada kegiatan."}
+                    trip={trip}
+                    places={places}
+                    items={items.filter((item) => item.day === tanggal)}
+                    nomor={nomor}
+                    pilihan={pilihan}
+                    onPilih={keMap}
+                    onTambah={aksi ? () => aksi.onTambah(tanggal) : undefined}
+                    aksi={aksi}
+                  />
+                ),
+              )}
+              {belum.length > 0 && !satu ? (
+                <Hari
+                  id="belum"
+                  judul="Belum dijadwalkan"
+                  keterangan="Ide yang belum dapat hari"
+                  kosong=""
+                  trip={trip}
+                  places={places}
+                  items={belum}
+                  nomor={nomor}
+                  pilihan={pilihan}
+                  onPilih={keMap}
+                  onTambah={aksi ? () => aksi.onTambah("") : undefined}
+                  aksi={aksi}
+                />
+              ) : null}
+            </div>
+
+            {petaTampil ? (
+              <div ref={panel} className="min-w-0 scroll-mt-4 xl:sticky xl:top-6">
+                {errorTempat && !tempat ? (
+                  <GagalMuat error={errorTempat} onUlang={() => void refetchTempat()} />
+                ) : !tempat ? (
+                  <div role="status" aria-label="Memuat peta">
+                    <Rangka className="h-[55dvh]" />
+                  </div>
+                ) : (
+                  <PanelPeta
+                    trip={trip}
+                    hari={hari}
+                    titik={titik}
+                    garis={garis}
+                    saring={satu}
+                    pilihan={pilihan}
+                    terbang={terbang}
+                    menaruh={menaruh}
+                    kartu={kartu}
+                    aksi={
+                      bisaUbah
+                        ? {
+                            onCari: () => setCari(true),
+                            onPin: mulaiTaruh,
+                            onJadwal: (t) => setBuka({ hari: hariBaru, awal: { title: t.place.name, place_id: t.place.id } }),
+                          }
+                        : undefined
+                    }
+                    onPilih={dariPin}
+                    onTaruh={setTitikBaru}
+                    onBatalTaruh={() => setMenaruh(false)}
+                    onKeDaftar={keDaftar}
+                  />
+                )}
+              </div>
             ) : null}
           </div>
         </>
       )}
 
+      {cari ? <CariTempat trip={trip} places={places} onClose={() => setCari(false)} onTaruhPin={mulaiTaruh} /> : null}
+      {titikBaru ? (
+        <TaruhPin
+          tripId={trip.id}
+          di={titikBaru}
+          onClose={() => setTitikBaru(null)}
+          onTersimpan={(place) => {
+            setTitikBaru(null);
+            setMenaruh(false);
+            // It has no day yet, so a single day would hide it right away.
+            setSaring(null);
+            setTerbang(null);
+            setPilihan(place.id);
+          }}
+        />
+      ) : null}
       {buka ? (
-        <ItemForm trip={trip} item={buka.item} hari={buka.hari} onClose={() => setBuka(null)} />
+        <ItemForm trip={trip} places={places} item={buka.item} hari={buka.hari} awal={buka.awal} onClose={() => setBuka(null)} />
       ) : null}
       {buang ? (
         <Konfirmasi
@@ -151,132 +320,11 @@ export function Itinerary() {
   );
 }
 
+/** Once React has put the new selection on the page. */
+const sesudahGambar = (f: () => void) => requestAnimationFrame(() => requestAnimationFrame(f));
+
 function ringkas(trip: Trip, items: readonly ItineraryItem[]): string {
   if (items.length === 0) return `${daftarHari(trip).length} hari menunggu diisi.`;
   const biaya = jumlahBiaya(items);
   return `${items.length} kegiatan${biaya > 0 ? `, perkiraan ${formatRupiah(biaya)}` : ""}.`;
-}
-
-interface AksiItem {
-  onUbah: (item: ItineraryItem) => void;
-  onHapus: (item: ItineraryItem) => void;
-}
-
-function Hari({
-  id,
-  judul,
-  keterangan,
-  kosong,
-  trip,
-  items,
-  onTambah,
-  aksi,
-}: {
-  id: string;
-  judul: string;
-  keterangan: string;
-  kosong: string;
-  trip: Trip;
-  items: readonly ItineraryItem[];
-  onTambah?: () => void;
-  aksi?: AksiItem;
-}) {
-  const biaya = jumlahBiaya(items);
-  return (
-    <section id={id} aria-labelledby={`${id}-judul`} className="scroll-mt-6 rounded-card border border-batu/15 bg-awan">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-4">
-        <h2 id={`${id}-judul`} className="text-h3 font-bold text-tinta">
-          {judul}
-        </h2>
-        <p className="text-small text-batu">{keterangan}</p>
-        {biaya > 0 ? (
-          <p className="tabular ml-auto text-small font-semibold text-tinta">{formatRupiah(biaya)}</p>
-        ) : null}
-      </div>
-
-      {items.length === 0 ? (
-        <p className="px-5 pt-2 text-base text-batu">{kosong}</p>
-      ) : (
-        <ol className="mt-2 divide-y divide-batu/15">
-          {items.map((item) => (
-            <Baris key={item.id} item={item} trip={trip} aksi={aksi} />
-          ))}
-        </ol>
-      )}
-
-      {onTambah ? (
-        <div className="px-3 py-2">
-          <button
-            type="button"
-            onClick={onTambah}
-            aria-label={`Tambah ke ${judul}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-button px-2 text-small font-semibold text-laut transition-colors duration-150 hover:bg-langit-siang/60"
-          >
-            <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
-            Tambah
-          </button>
-        </div>
-      ) : (
-        <div className="h-4" />
-      )}
-    </section>
-  );
-}
-
-function Baris({ item, trip, aksi }: { item: ItineraryItem; trip: Trip; aksi?: AksiItem }) {
-  const { nama, Ikon } = KATEGORI[item.category];
-  return (
-    <li className="flex items-start gap-4 px-5 py-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-button bg-langit-siang text-laut">
-        <Ikon size={20} strokeWidth={1.75} aria-hidden="true" />
-        <span className="sr-only">{nama}</span>
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold text-tinta wrap-anywhere">{item.title}</p>
-        <p className="tabular flex flex-wrap items-center gap-x-3 text-small text-batu">
-          {item.start_time ? (
-            <span className="inline-flex items-center gap-1">
-              <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
-              {item.end_time ? `${item.start_time.replace(":", ".")}–${formatJam(item.end_time, trip.timezone)}` : formatJam(item.start_time, trip.timezone)}
-            </span>
-          ) : null}
-          {item.estimated_cost > 0 ? <span>{formatRupiah(item.estimated_cost)}</span> : null}
-        </p>
-        {item.note ? (
-          <p className="prosa mt-1 text-base whitespace-pre-line text-batu wrap-anywhere">{item.note}</p>
-        ) : null}
-      </div>
-      {aksi ? (
-        <div className="-my-0.5 -mr-2 flex shrink-0">
-          <TombolIkon label={`Ubah ${item.title}`} onClick={() => aksi.onUbah(item)}>
-            <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
-          </TombolIkon>
-          <TombolIkon label={`Hapus ${item.title}`} onClick={() => aksi.onHapus(item)}>
-            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-          </TombolIkon>
-        </div>
-      ) : null}
-    </li>
-  );
-}
-
-function TombolIkon({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className="grid size-11 place-items-center rounded-button text-batu transition-colors duration-150 hover:bg-tinta/5 hover:text-tinta"
-    >
-      {children}
-    </button>
-  );
 }

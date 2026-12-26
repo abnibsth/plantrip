@@ -203,7 +203,8 @@ func (s *Server) ListItinerary(ctx context.Context, request apigen.ListItinerary
 func (s *Server) CreateItineraryItem(ctx context.Context, request apigen.CreateItineraryItemRequestObject) (apigen.CreateItineraryItemResponseObject, error) {
 	out, p, ok, err := signedIn(ctx, func(user store.User) (store.ItineraryItem, error) {
 		return s.itinerary.Create(ctx, pgID(request.TripId), user.ID, itinerary.Content{
-			Title: request.Body.Title, Day: dateTime(pointer(request.Body.Day)),
+			Title: request.Body.Title, PlaceID: optionalID(request.Body.PlaceId),
+			Day:       dateTime(pointer(request.Body.Day)),
 			StartTime: pointer(request.Body.StartTime), EndTime: pointer(request.Body.EndTime),
 			Note: deref(request.Body.Note), Category: string(deref(request.Body.Category)),
 			EstimatedCost: deref(request.Body.EstimatedCost),
@@ -222,10 +223,15 @@ func (s *Server) UpdateItineraryItem(ctx context.Context, request apigen.UpdateI
 		d := dateTime(pointer(request.Body.Day))
 		day = &d
 	}
+	var placeID *pgtype.UUID
+	if request.Body.PlaceId.IsSpecified() {
+		id := optionalID(request.Body.PlaceId)
+		placeID = &id
+	}
 	out, p, ok, err := signedIn(ctx, func(user store.User) (store.ItineraryItem, error) {
 		return s.itinerary.Update(ctx, pgID(request.TripId), user.ID, pgID(request.ItemId), itinerary.Patch{
 			Version: version(request.Body.Version),
-			Title:   request.Body.Title, Day: day,
+			Title:   request.Body.Title, PlaceID: placeID, Day: day,
 			StartTime: patch(request.Body.StartTime), EndTime: patch(request.Body.EndTime),
 			Note: request.Body.Note, Category: (*string)(request.Body.Category),
 			EstimatedCost: request.Body.EstimatedCost,
@@ -279,8 +285,13 @@ func toAPIItem(i store.ItineraryItem) apigen.ItineraryItem {
 	if i.Day.Valid {
 		day = &openapi_types.Date{Time: i.Day.Time}
 	}
+	var placeID *uuid.UUID
+	if i.PlaceID.Valid {
+		id := uuid.UUID(i.PlaceID.Bytes)
+		placeID = &id
+	}
 	return apigen.ItineraryItem{
-		Id: uuid.UUID(i.ID.Bytes), Title: i.Title, Day: orNull(day),
+		Id: uuid.UUID(i.ID.Bytes), Title: i.Title, PlaceId: orNull(placeID), Day: orNull(day),
 		StartTime: orNull(itinerary.Clock(i.StartTime)), EndTime: orNull(itinerary.Clock(i.EndTime)),
 		Note: i.Note, Category: apigen.Category(i.Category), EstimatedCost: i.EstimatedCost,
 		Version: int(i.Version),
@@ -288,6 +299,14 @@ func toAPIItem(i store.ItineraryItem) apigen.ItineraryItem {
 }
 
 func pgID(id uuid.UUID) pgtype.UUID { return pgtype.UUID{Bytes: id, Valid: true} }
+
+// optionalID reads a nullable id. Missing and null both become an invalid one.
+func optionalID(n nullable.Nullable[uuid.UUID]) pgtype.UUID {
+	if id := pointer(n); id != nil {
+		return pgID(*id)
+	}
+	return pgtype.UUID{}
+}
 
 // version narrows a client's version to the column's type. One that does not
 // fit cannot be current either, so it becomes a value no row ever has.

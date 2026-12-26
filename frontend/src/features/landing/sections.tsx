@@ -4,15 +4,19 @@ import { Fragment } from "react";
 import { buttonClass } from "@/components/ui";
 
 import { Jelajah } from "@/features/jelajah/jelajah";
+import { SUASANA_PANORAMA } from "@/features/jelajah/suasana";
 import { TEMPAT } from "@/features/jelajah/tempat";
+import { DIBACA, ULASAN } from "@/features/jelajah/ulasan";
 import { cn } from "@/lib/cn";
 
 import { bagiBiaya, jelajah, LISENSI, penutup, pilihTempat, siapBerangkat, susunRute } from "./content";
 import { IsiTas } from "./isi-tas";
 import { Kemah } from "./kemah";
-import { RouteMap } from "./route-map";
+import { palingRamai, ratingTertinggi, urutPopuler } from "./peringkat";
+import { PetaAwal } from "./peta-awal";
 import { Section } from "./section";
 import { SplitReceipt } from "./split-receipt";
+import { TujuanLiburan } from "./tujuan-liburan";
 import { VoteCards } from "./vote-cards";
 import { TombolMulai } from "./tombol-mulai";
 
@@ -50,7 +54,7 @@ export function JelajahAlam() {
       className="bg-[linear-gradient(180deg,var(--color-langit-fajar),var(--color-langit-siang)_26rem,var(--color-langit-fajar)_58rem)]"
       penuh
     >
-      <Jelajah tempat={TEMPAT} />
+      <Jelajah tempat={TEMPAT} alam={SUASANA_PANORAMA} />
     </Section>
   );
 }
@@ -90,6 +94,8 @@ export function PilihTempat() {
   );
 }
 
+const POPULER = urutPopuler();
+
 export function SusunRute() {
   return (
     <Section
@@ -110,7 +116,14 @@ export function SusunRute() {
         </div>
       }
     >
-      <RouteMap tempat={TEMPAT} />
+      <TujuanLiburan
+        daftar={POPULER}
+        ramai={palingRamai()}
+        rating={ratingTertinggi()}
+        ulasan={ULASAN}
+        sumber={{ ramai: susunRute.sumber.ramai(DIBACA, Object.keys(ULASAN).length), rating: susunRute.sumber.rating(DIBACA) }}
+        petaAwal={<PetaAwal daftar={POPULER} />}
+      />
     </Section>
   );
 }

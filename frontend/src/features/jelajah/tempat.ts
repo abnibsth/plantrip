@@ -1,7 +1,21 @@
 import { BANDUNG } from "./bandung";
+import { BALI } from "./daerah/bali";
+import { BANYUWANGI } from "./daerah/banyuwangi";
+import { BELITUNG } from "./daerah/belitung";
+import { BERAU } from "./daerah/berau";
+import { LABUAN_BAJO } from "./daerah/labuan-bajo";
+import { LOMBOK } from "./daerah/lombok";
+import { MAKASSAR } from "./daerah/makassar";
+import { MALANG } from "./daerah/malang";
+import { MANADO } from "./daerah/manado";
+import { MEDAN } from "./daerah/medan";
+import { PADANG } from "./daerah/padang";
+import { RAJA_AMPAT } from "./daerah/raja-ampat";
+import { SEMARANG } from "./daerah/semarang";
+import { YOGYAKARTA } from "./daerah/yogyakarta";
 import { GALERI } from "./galeri";
 import type { Jenis } from "./jenis";
-import { KOTA, type Kota } from "./kota";
+import { jarak, KOTA, type Kota, zonaKota } from "./kota";
 
 /**
  * Nature spots around the cities in kota.ts. Jakarta's are listed here.
@@ -42,15 +56,6 @@ export interface Foto {
   lisensiUrl: string;
   /** Its page on Wikimedia Commons. */
   sumber: string;
-}
-
-/** Great-circle distance in kilometres. */
-export function jarak(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
-    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
 }
 
 const LISENSI = {
@@ -398,6 +403,20 @@ const lengkapi =
 export const TEMPAT: readonly Tempat[] = [
   ...JAKARTA.map(lengkapi("jakarta")),
   ...BANDUNG.map(lengkapi("bandung")),
+  ...YOGYAKARTA.map(lengkapi("yogyakarta")),
+  ...SEMARANG.map(lengkapi("semarang")),
+  ...MALANG.map(lengkapi("malang")),
+  ...BANYUWANGI.map(lengkapi("banyuwangi")),
+  ...MEDAN.map(lengkapi("medan")),
+  ...PADANG.map(lengkapi("padang")),
+  ...BELITUNG.map(lengkapi("belitung")),
+  ...BERAU.map(lengkapi("berau")),
+  ...BALI.map(lengkapi("bali")),
+  ...LOMBOK.map(lengkapi("lombok")),
+  ...LABUAN_BAJO.map(lengkapi("labuan-bajo")),
+  ...MAKASSAR.map(lengkapi("makassar")),
+  ...MANADO.map(lengkapi("manado")),
+  ...RAJA_AMPAT.map(lengkapi("raja-ampat")),
 ];
 
 /** Covers have to come from the built-in set, so the nearest mood stands in. */
@@ -414,7 +433,7 @@ export function tripDari(t: Tempat) {
   return {
     name: `Jalan-jalan ke ${t.nama}`,
     destination: `${t.nama}, ${t.daerah}`,
-    timezone: "Asia/Jakarta" as const,
+    timezone: zonaKota(t.kota),
     cover_url: SUASANA[t.jenis],
   };
 }

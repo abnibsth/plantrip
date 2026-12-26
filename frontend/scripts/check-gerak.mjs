@@ -27,12 +27,8 @@ async function ukur(reducedMotion) {
   // Read the reveal-on-scroll states while they are still below the fold. If
   // they are already finished here, they never needed the scroll.
   const sebelum = await page.evaluate(() => {
-    const garis = document.querySelector("[data-rute-garis]");
     const baris = document.querySelector("[data-struk-baris]");
-    // parseFloat, not Number: stroke-dashoffset computes to a length with a
-    // unit ("0.998px"), which Number() turns straight into NaN.
     return {
-      rute: garis ? parseFloat(getComputedStyle(garis).strokeDashoffset) : null,
       kata: parseFloat(getComputedStyle(document.querySelector("#jelajah .kata")).opacity),
       jejak: getComputedStyle(document.querySelector(".jejak")).display,
       struk: baris ? parseFloat(getComputedStyle(baris).opacity) : null,
@@ -55,8 +51,23 @@ async function ukur(reducedMotion) {
     return awal.map((y, i) => Math.abs((akhir[i] ?? 0) - y));
   });
 
+  // The menu: count the frames in which the page is somewhere between here and
+  // the section. A jump has none.
+  await page.waitForTimeout(100);
+  const menu = await page.evaluate(async () => {
+    const tujuan = document.querySelector("#pilih-tempat");
+    const posisi = new Set();
+    document.querySelector('header a[href="#pilih-tempat"]').click();
+    const mulai = performance.now();
+    while (performance.now() - mulai < 1600) {
+      await new Promise((r) => requestAnimationFrame(r));
+      posisi.add(Math.round(window.scrollY));
+    }
+    return { langkah: posisi.size, sisa: Math.abs(tujuan.getBoundingClientRect().top - 80) };
+  });
+
   await context.close();
-  return { ...sebelum, geser: Math.max(0, ...lapis), lapisan: lapis.length };
+  return { ...sebelum, menu, geser: Math.max(0, ...lapis), lapisan: lapis.length };
 }
 
 const diam = await ukur("reduce");
@@ -68,11 +79,6 @@ const kasus = [
     nama: "parallax hero",
     ok: diam.geser < 1 && gerak.geser >= 1,
     detail: `diam ${diam.geser.toFixed(1)}px, normal ${gerak.geser.toFixed(1)}px (${diam.lapisan} lapisan)`,
-  },
-  {
-    nama: "garis rute",
-    ok: diam.rute === 0 && gerak.rute !== 0,
-    detail: `diam offset ${diam.rute}, normal offset ${gerak.rute}`,
   },
   {
     nama: "judul per kata",
@@ -88,6 +94,11 @@ const kasus = [
     nama: "struk patungan",
     ok: diam.struk === 1 && gerak.struk !== 1,
     detail: `diam opacity ${diam.struk}, normal opacity ${gerak.struk}`,
+  },
+  {
+    nama: "klik menu",
+    ok: diam.menu.langkah <= 2 && gerak.menu.langkah > 8 && diam.menu.sisa < 2 && gerak.menu.sisa < 2,
+    detail: `diam ${diam.menu.langkah} langkah, normal ${gerak.menu.langkah} langkah`,
   },
 ];
 

@@ -153,6 +153,8 @@ type PlaceSearcher interface {
 ```
 
 - Untuk pengembangan boleh memakai Nominatim publik. Aturannya: maksimal 1 permintaan per detik, `User-Agent` yang jelas, hasil di-cache, dan **tidak boleh untuk autocomplete**. Jadi pencarian berjalan saat tombol ditekan.
+- Hasil disimpan di memori server selama 24 jam. Antrean lebih dari 4 detik dijawab `429`. Pencarian dibatasi ke Indonesia dan mengutamakan sekitar tempat pertama yang disimpan di trip.
+- Dialog tambah tempat mencari di data Jelajah sendiri sambil diketik, tanpa memanggil server. Nominatim baru dipanggil saat tombol Cari ditekan.
 - Sebelum rilis, pilih penyedia yang syarat pemakaiannya cocok, dan cek aturan penyimpanan datanya.
 
 ## 8. File
@@ -191,6 +193,7 @@ S3_SECRET_ACCESS_KEY=
 
 PLACES_PROVIDER=nominatim
 PLACES_API_KEY=
+PLACES_USER_AGENT=trip-planner-dev/1.0
 
 AI_PROVIDER=
 AI_API_KEY=

@@ -35,6 +35,7 @@ Semua path diawali `/api/v1`. Kolom JSON memakai `snake_case`.
 | 413 | `file_too_large` | Lebih dari 10 MB |
 | 422 | `validation_failed` | Rincian per kolom ada di `fields` |
 | 429 | `rate_limited` | Terlalu sering, atau kuota AI habis |
+| 503 | `service_unavailable` | Layanan luar, misalnya pencarian tempat, sedang tidak menjawab |
 | 503 | `not_configured` | Fitur ada di kode, tapi kuncinya belum dipasang di server |
 
 ## Endpoint
@@ -81,6 +82,10 @@ Kolom **Peran** adalah peran minimal.
 | GET, POST | `/trips/{tripId}/itinerary` | viewer, editor | Daftar, tambah |
 | PATCH, DELETE | `/trips/{tripId}/itinerary/{itemId}` | editor | Ubah, hapus |
 | POST | `/trips/{tripId}/itinerary/{itemId}/move` | editor | Pindah urutan atau hari |
+
+Tempat yang disimpan membawa asalnya: `provider` `plantrip` (dari Jelajah, `provider_id` berisi slug) atau `nominatim` (hasil pencarian), dan kosong untuk pin manual. Menyimpan asal yang sama dua kali di satu trip menjawab `200` dengan tempat yang sudah ada, bukan membuat ganda.
+
+Item itinerary boleh punya `place_id`, asalkan tempatnya ada di trip yang sama. Menghapus tempat tidak menghapus itemnya; `place_id`-nya jadi kosong.
 
 Item baru yang punya jam disisipkan sesuai jamnya, dan item tanpa jam masuk paling akhir. Mengubah hari atau jam lewat PATCH menempatkan ulang item dengan aturan yang sama; mengubah isian lain tidak menggeser urutan.
 

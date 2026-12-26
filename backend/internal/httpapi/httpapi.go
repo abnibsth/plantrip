@@ -20,6 +20,7 @@ import (
 	"plantrip/backend/internal/config"
 	"plantrip/backend/internal/httpapi/apigen"
 	"plantrip/backend/internal/itinerary"
+	"plantrip/backend/internal/place"
 	"plantrip/backend/internal/trip"
 )
 
@@ -31,6 +32,7 @@ type Server struct {
 	auth      *auth.Service
 	trips     *trip.Service
 	itinerary *itinerary.Service
+	places    *place.Service
 	handler   http.Handler
 }
 
@@ -39,7 +41,7 @@ var _ apigen.StrictServerInterface = (*Server)(nil)
 
 // New builds a Server with the routes from openapi.yaml registered.
 func New(cfg config.Config, log *slog.Logger, authSvc *auth.Service, svc Services) *Server {
-	s := &Server{cfg: cfg, log: log, auth: authSvc, trips: svc.Trips, itinerary: svc.Itinerary}
+	s := &Server{cfg: cfg, log: log, auth: authSvc, trips: svc.Trips, itinerary: svc.Itinerary, places: svc.Places}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)

@@ -22,6 +22,8 @@ tags:
     description: Trips, members, and invite links.
   - name: itinerary
     description: The day-by-day plan of a trip.
+  - name: places
+    description: Places saved in a trip, and the search for new ones.
 
 paths:
   /auth/google/start:
@@ -451,6 +453,145 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationFailed"
 
+  /trips/{tripId}/places:
+    parameters:
+      - $ref: "#/components/parameters/TripId"
+    get:
+      tags: [places]
+      summary: Tempat yang disimpan di trip
+      operationId: listPlaces
+      responses:
+        "200":
+          description: Urut waktu disimpan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Place"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [places]
+      summary: Simpan tempat (editor)
+      description: |
+        Tempat dengan `provider` dan `provider_id` yang sama hanya tersimpan
+        sekali per trip. Menyimpannya lagi menjawab 200 dengan yang sudah ada.
+      operationId: createPlace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceCreate"
+      responses:
+        "200":
+          description: Sudah tersimpan sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Place"
+        "201":
+          description: Tempat disimpan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Place"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /trips/{tripId}/places/search:
+    parameters:
+      - $ref: "#/components/parameters/TripId"
+    get:
+      tags: [places]
+      summary: Cari tempat (editor)
+      description: |
+        Meneruskan pencarian ke penyedia dari `PLACES_PROVIDER`. Panggil saat
+        tombol cari ditekan, bukan di tiap ketikan: penyedia melarangnya.
+      operationId: searchPlaces
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paling cocok di atas. Kosong kalau tidak ketemu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlaceResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /trips/{tripId}/places/{placeId}:
+    parameters:
+      - $ref: "#/components/parameters/TripId"
+      - $ref: "#/components/parameters/PlaceId"
+    patch:
+      tags: [places]
+      summary: Ubah tempat (editor)
+      operationId: updatePlace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceUpdate"
+      responses:
+        "200":
+          description: Tempat terbaru
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Place"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/VersionConflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+    delete:
+      tags: [places]
+      summary: Hapus tempat (editor)
+      description: Item itinerary yang memakainya tetap ada, hanya tanpa tempat.
+      operationId: deletePlace
+      responses:
+        "204":
+          description: Terhapus
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /trips/{tripId}/itinerary:
     parameters:
       - $ref: "#/components/parameters/TripId"
@@ -571,6 +712,13 @@ components:
         format: uuid
     UserId:
       name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PlaceId:
+      name: placeId
       in: path
       required: true
       schema:
@@ -815,12 +963,117 @@ components:
           type: string
           format: date-time
 
+    PlaceCreate:
+      type: object
+      required: [name, lat, lng]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+          nullable: true
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        provider:
+          type: string
+          nullable: true
+          description: |
+            Asal datanya: `plantrip` untuk tempat di bagian Jelajah, `nominatim`
+            untuk hasil pencarian. Kosong untuk pin yang ditaruh sendiri.
+        provider_id:
+          type: string
+          nullable: true
+          description: ID di `provider`. Diisi berdua atau kosong berdua.
+        note:
+          type: string
+
+    PlaceUpdate:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+          nullable: true
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        note:
+          type: string
+
+    Place:
+      type: object
+      required: [id, name, address, lat, lng, provider, provider_id, note, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+          nullable: true
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        provider:
+          type: string
+          nullable: true
+          description: |
+            Asal datanya: `plantrip` untuk tempat di bagian Jelajah, `nominatim`
+            untuk hasil pencarian. Kosong untuk pin yang ditaruh sendiri.
+        provider_id:
+          type: string
+          nullable: true
+          description: ID di `provider`. Diisi berdua atau kosong berdua.
+        note:
+          type: string
+        version:
+          type: integer
+
+    PlaceResult:
+      type: object
+      required: [name, address, lat, lng, provider, provider_id]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        provider:
+          type: string
+        provider_id:
+          type: string
+
     ItineraryItemCreate:
       type: object
       required: [title]
       properties:
         title:
           type: string
+        place_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Tempat yang sudah disimpan di trip ini. Boleh kosong.
         day:
           type: string
           format: date
@@ -851,6 +1104,11 @@ components:
           type: integer
         title:
           type: string
+        place_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Tempat yang sudah disimpan di trip ini. Boleh kosong.
         day:
           type: string
           format: date
@@ -875,13 +1133,18 @@ components:
 
     ItineraryItem:
       type: object
-      required: [id, title, day, start_time, end_time, note, category, estimated_cost, version]
+      required: [id, title, place_id, day, start_time, end_time, note, category, estimated_cost, version]
       properties:
         id:
           type: string
           format: uuid
         title:
           type: string
+        place_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Tempat yang sudah disimpan di trip ini. Boleh kosong.
         day:
           type: string
           format: date
@@ -954,6 +1217,7 @@ components:
         - validation_failed
         - rate_limited
         - not_configured
+        - service_unavailable
 
   responses:
     BadRequest:
@@ -988,6 +1252,18 @@ components:
             $ref: "#/components/schemas/Error"
     VersionConflict:
       description: Data sudah diubah orang lain. `current` berisi versi terbaru
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: Terlalu sering. Coba lagi sebentar lagi
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServiceUnavailable:
+      description: Layanan luar yang dipakai fitur ini sedang tidak menjawab
       content:
         application/json:
           schema:

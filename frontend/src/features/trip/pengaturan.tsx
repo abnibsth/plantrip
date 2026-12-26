@@ -103,6 +103,7 @@ export function Pengaturan() {
         onYa={() =>
           hapus.mutate(undefined, {
             onSuccess: () => {
+              setTanya(false);
               router.push("/trips");
               toast.show(`${trip.name} sudah dihapus.`, "sukses");
             },

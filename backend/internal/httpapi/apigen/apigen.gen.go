@@ -56,17 +56,18 @@ func (e Category) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
-	ErrorCodeBadRequest       ErrorCode = "bad_request"
-	ErrorCodeFileTooLarge     ErrorCode = "file_too_large"
-	ErrorCodeForbidden        ErrorCode = "forbidden"
-	ErrorCodeMethodNotAllowed ErrorCode = "method_not_allowed"
-	ErrorCodeNotConfigured    ErrorCode = "not_configured"
-	ErrorCodeNotFound         ErrorCode = "not_found"
-	ErrorCodePollClosed       ErrorCode = "poll_closed"
-	ErrorCodeRateLimited      ErrorCode = "rate_limited"
-	ErrorCodeUnauthenticated  ErrorCode = "unauthenticated"
-	ErrorCodeValidationFailed ErrorCode = "validation_failed"
-	ErrorCodeVersionConflict  ErrorCode = "version_conflict"
+	ErrorCodeBadRequest         ErrorCode = "bad_request"
+	ErrorCodeFileTooLarge       ErrorCode = "file_too_large"
+	ErrorCodeForbidden          ErrorCode = "forbidden"
+	ErrorCodeMethodNotAllowed   ErrorCode = "method_not_allowed"
+	ErrorCodeNotConfigured      ErrorCode = "not_configured"
+	ErrorCodeNotFound           ErrorCode = "not_found"
+	ErrorCodePollClosed         ErrorCode = "poll_closed"
+	ErrorCodeRateLimited        ErrorCode = "rate_limited"
+	ErrorCodeServiceUnavailable ErrorCode = "service_unavailable"
+	ErrorCodeUnauthenticated    ErrorCode = "unauthenticated"
+	ErrorCodeValidationFailed   ErrorCode = "validation_failed"
+	ErrorCodeVersionConflict    ErrorCode = "version_conflict"
 )
 
 // Valid indicates whether the value is a known member of the ErrorCode enum.
@@ -87,6 +88,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodePollClosed:
 		return true
 	case ErrorCodeRateLimited:
+		return true
+	case ErrorCodeServiceUnavailable:
 		return true
 	case ErrorCodeUnauthenticated:
 		return true
@@ -291,6 +294,9 @@ type ItineraryItem struct {
 	Id            openapi_types.UUID `json:"id"`
 	Note          string             `json:"note"`
 
+	// PlaceId Tempat yang sudah disimpan di trip ini. Boleh kosong.
+	PlaceId nullable.Nullable[openapi_types.UUID] `json:"place_id"`
+
 	// StartTime Example: 08:30
 	StartTime nullable.Nullable[string] `json:"start_time"`
 	Title     string                    `json:"title"`
@@ -311,6 +317,9 @@ type ItineraryItemCreate struct {
 	EstimatedCost *int64  `json:"estimated_cost,omitempty"`
 	Note          *string `json:"note,omitempty"`
 
+	// PlaceId Tempat yang sudah disimpan di trip ini. Boleh kosong.
+	PlaceId nullable.Nullable[openapi_types.UUID] `json:"place_id,omitempty"`
+
 	// StartTime Example: 08:30
 	StartTime nullable.Nullable[string] `json:"start_time,omitempty"`
 	Title     string                    `json:"title"`
@@ -330,6 +339,9 @@ type ItineraryItemUpdate struct {
 	EstimatedCost *int64  `json:"estimated_cost,omitempty"`
 	Note          *string `json:"note,omitempty"`
 
+	// PlaceId Tempat yang sudah disimpan di trip ini. Boleh kosong.
+	PlaceId nullable.Nullable[openapi_types.UUID] `json:"place_id,omitempty"`
+
 	// StartTime Example: 08:30
 	StartTime nullable.Nullable[string] `json:"start_time,omitempty"`
 	Title     *string                   `json:"title,omitempty"`
@@ -348,6 +360,60 @@ type Member struct {
 // MemberUpdate defines model for MemberUpdate.
 type MemberUpdate struct {
 	Role InviteRole `json:"role"`
+}
+
+// Place defines model for Place.
+type Place struct {
+	Address nullable.Nullable[string] `json:"address"`
+	Id      openapi_types.UUID        `json:"id"`
+	Lat     float64                   `json:"lat"`
+	Lng     float64                   `json:"lng"`
+	Name    string                    `json:"name"`
+	Note    string                    `json:"note"`
+
+	// Provider Asal datanya: `plantrip` untuk tempat di bagian Jelajah, `nominatim`
+	// untuk hasil pencarian. Kosong untuk pin yang ditaruh sendiri.
+	Provider nullable.Nullable[string] `json:"provider"`
+
+	// ProviderId ID di `provider`. Diisi berdua atau kosong berdua.
+	ProviderId nullable.Nullable[string] `json:"provider_id"`
+	Version    int                       `json:"version"`
+}
+
+// PlaceCreate defines model for PlaceCreate.
+type PlaceCreate struct {
+	Address nullable.Nullable[string] `json:"address,omitempty"`
+	Lat     float64                   `json:"lat"`
+	Lng     float64                   `json:"lng"`
+	Name    string                    `json:"name"`
+	Note    *string                   `json:"note,omitempty"`
+
+	// Provider Asal datanya: `plantrip` untuk tempat di bagian Jelajah, `nominatim`
+	// untuk hasil pencarian. Kosong untuk pin yang ditaruh sendiri.
+	Provider nullable.Nullable[string] `json:"provider,omitempty"`
+
+	// ProviderId ID di `provider`. Diisi berdua atau kosong berdua.
+	ProviderId nullable.Nullable[string] `json:"provider_id,omitempty"`
+}
+
+// PlaceResult defines model for PlaceResult.
+type PlaceResult struct {
+	Address    string  `json:"address"`
+	Lat        float64 `json:"lat"`
+	Lng        float64 `json:"lng"`
+	Name       string  `json:"name"`
+	Provider   string  `json:"provider"`
+	ProviderId string  `json:"provider_id"`
+}
+
+// PlaceUpdate defines model for PlaceUpdate.
+type PlaceUpdate struct {
+	Address nullable.Nullable[string] `json:"address,omitempty"`
+	Lat     *float64                  `json:"lat,omitempty"`
+	Lng     *float64                  `json:"lng,omitempty"`
+	Name    *string                   `json:"name,omitempty"`
+	Note    *string                   `json:"note,omitempty"`
+	Version int                       `json:"version"`
 }
 
 // Timezone defines model for Timezone.
@@ -423,6 +489,9 @@ type InviteId = openapi_types.UUID
 // ItemId defines model for ItemId.
 type ItemId = openapi_types.UUID
 
+// PlaceId defines model for PlaceId.
+type PlaceId = openapi_types.UUID
+
 // TripId defines model for TripId.
 type TripId = openapi_types.UUID
 
@@ -437,6 +506,12 @@ type NotConfigured = Error
 
 // NotFound defines model for NotFound.
 type NotFound = Error
+
+// RateLimited defines model for RateLimited.
+type RateLimited = Error
+
+// ServiceUnavailable defines model for ServiceUnavailable.
+type ServiceUnavailable = Error
 
 // Unauthenticated defines model for Unauthenticated.
 type Unauthenticated = Error
@@ -461,6 +536,11 @@ type StartGoogleLoginParams struct {
 	// Next Tujuan setelah login. Hanya path internal, harus diawali satu `/`.
 	// Nilai lain diabaikan diam-diam supaya tidak jadi open redirect.
 	Next *string `form:"next,omitempty" json:"next,omitempty"`
+}
+
+// SearchPlacesParams defines parameters for SearchPlaces.
+type SearchPlacesParams struct {
+	Q string `form:"q" json:"q"`
 }
 
 // DevLoginJSONRequestBody defines body for DevLogin for application/json ContentType.
@@ -489,6 +569,12 @@ type UpdateItineraryItemJSONRequestBody = ItineraryItemUpdate
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = MemberUpdate
+
+// CreatePlaceJSONRequestBody defines body for CreatePlace for application/json ContentType.
+type CreatePlaceJSONRequestBody = PlaceCreate
+
+// UpdatePlaceJSONRequestBody defines body for UpdatePlace for application/json ContentType.
+type UpdatePlaceJSONRequestBody = PlaceUpdate
 
 // TransferTripJSONRequestBody defines body for TransferTrip for application/json ContentType.
 type TransferTripJSONRequestBody = TripTransfer
@@ -561,6 +647,21 @@ type ServerInterface interface {
 	// UpdateMember Ubah peran anggota (owner)
 	// (PATCH /trips/{tripId}/members/{userId})
 	UpdateMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId)
+	// ListPlaces Tempat yang disimpan di trip
+	// (GET /trips/{tripId}/places)
+	ListPlaces(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// CreatePlace Simpan tempat (editor)
+	// (POST /trips/{tripId}/places)
+	CreatePlace(w http.ResponseWriter, r *http.Request, tripId TripId)
+	// SearchPlaces Cari tempat (editor)
+	// (GET /trips/{tripId}/places/search)
+	SearchPlaces(w http.ResponseWriter, r *http.Request, tripId TripId, params SearchPlacesParams)
+	// DeletePlace Hapus tempat (editor)
+	// (DELETE /trips/{tripId}/places/{placeId})
+	DeletePlace(w http.ResponseWriter, r *http.Request, tripId TripId, placeId PlaceId)
+	// UpdatePlace Ubah tempat (editor)
+	// (PATCH /trips/{tripId}/places/{placeId})
+	UpdatePlace(w http.ResponseWriter, r *http.Request, tripId TripId, placeId PlaceId)
 	// TransferTrip Pindahkan kepemilikan (owner)
 	// (POST /trips/{tripId}/transfer)
 	TransferTrip(w http.ResponseWriter, r *http.Request, tripId TripId)
@@ -698,6 +799,36 @@ func (_ Unimplemented) RemoveMember(w http.ResponseWriter, r *http.Request, trip
 // UpdateMember Ubah peran anggota (owner)
 // (PATCH /trips/{tripId}/members/{userId})
 func (_ Unimplemented) UpdateMember(w http.ResponseWriter, r *http.Request, tripId TripId, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPlaces Tempat yang disimpan di trip
+// (GET /trips/{tripId}/places)
+func (_ Unimplemented) ListPlaces(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreatePlace Simpan tempat (editor)
+// (POST /trips/{tripId}/places)
+func (_ Unimplemented) CreatePlace(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SearchPlaces Cari tempat (editor)
+// (GET /trips/{tripId}/places/search)
+func (_ Unimplemented) SearchPlaces(w http.ResponseWriter, r *http.Request, tripId TripId, params SearchPlacesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeletePlace Hapus tempat (editor)
+// (DELETE /trips/{tripId}/places/{placeId})
+func (_ Unimplemented) DeletePlace(w http.ResponseWriter, r *http.Request, tripId TripId, placeId PlaceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdatePlace Ubah tempat (editor)
+// (PATCH /trips/{tripId}/places/{placeId})
+func (_ Unimplemented) UpdatePlace(w http.ResponseWriter, r *http.Request, tripId TripId, placeId PlaceId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1277,6 +1408,170 @@ func (siw *ServerInterfaceWrapper) UpdateMember(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListPlaces operation middleware
+func (siw *ServerInterfaceWrapper) ListPlaces(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPlaces(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePlace operation middleware
+func (siw *ServerInterfaceWrapper) CreatePlace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePlace(w, r, tripId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchPlaces operation middleware
+func (siw *ServerInterfaceWrapper) SearchPlaces(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchPlacesParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchPlaces(w, r, tripId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePlace operation middleware
+func (siw *ServerInterfaceWrapper) DeletePlace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "placeId" -------------
+	var placeId PlaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "placeId", chi.URLParam(r, "placeId"), &placeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "placeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePlace(w, r, tripId, placeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePlace operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePlace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tripId" -------------
+	var tripId TripId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tripId", chi.URLParam(r, "tripId"), &tripId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tripId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "placeId" -------------
+	var placeId PlaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "placeId", chi.URLParam(r, "placeId"), &placeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "placeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePlace(w, r, tripId, placeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // TransferTrip operation middleware
 func (siw *ServerInterfaceWrapper) TransferTrip(w http.ResponseWriter, r *http.Request) {
 
@@ -1475,6 +1770,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/trips/{tripId}/transfer", wrapper.TransferTrip)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/trips/{tripId}/places", wrapper.ListPlaces)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/trips/{tripId}/places", wrapper.CreatePlace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/trips/{tripId}/places/search", wrapper.SearchPlaces)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/trips/{tripId}/places/{placeId}", wrapper.DeletePlace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/trips/{tripId}/places/{placeId}", wrapper.UpdatePlace)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/trips/{tripId}/itinerary", wrapper.ListItinerary)
 	})
 	r.Group(func(r chi.Router) {
@@ -1495,6 +1805,10 @@ type ForbiddenJSONResponse Error
 type NotConfiguredJSONResponse Error
 
 type NotFoundJSONResponse Error
+
+type RateLimitedJSONResponse Error
+
+type ServiceUnavailableJSONResponse Error
 
 type UnauthenticatedJSONResponse Error
 
@@ -2702,6 +3016,409 @@ func (response UpdateMember422JSONResponse) VisitUpdateMemberResponse(w http.Res
 	return err
 }
 
+type ListPlacesRequestObject struct {
+	TripId TripId `json:"tripId"`
+}
+
+type ListPlacesResponseObject interface {
+	VisitListPlacesResponse(w http.ResponseWriter) error
+}
+
+type ListPlaces200JSONResponse []Place
+
+func (response ListPlaces200JSONResponse) VisitListPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlaces401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ListPlaces401JSONResponse) VisitListPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlaces404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPlaces404JSONResponse) VisitListPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlaceRequestObject struct {
+	TripId TripId `json:"tripId"`
+	Body   *CreatePlaceJSONRequestBody
+}
+
+type CreatePlaceResponseObject interface {
+	VisitCreatePlaceResponse(w http.ResponseWriter) error
+}
+
+type CreatePlace200JSONResponse Place
+
+func (response CreatePlace200JSONResponse) VisitCreatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlace201JSONResponse Place
+
+func (response CreatePlace201JSONResponse) VisitCreatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlace401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response CreatePlace401JSONResponse) VisitCreatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreatePlace403JSONResponse) VisitCreatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreatePlace404JSONResponse) VisitCreatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlace422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreatePlace422JSONResponse) VisitCreatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchPlacesRequestObject struct {
+	TripId TripId `json:"tripId"`
+	Params SearchPlacesParams
+}
+
+type SearchPlacesResponseObject interface {
+	VisitSearchPlacesResponse(w http.ResponseWriter) error
+}
+
+type SearchPlaces200JSONResponse []PlaceResult
+
+func (response SearchPlaces200JSONResponse) VisitSearchPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchPlaces401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response SearchPlaces401JSONResponse) VisitSearchPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchPlaces403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SearchPlaces403JSONResponse) VisitSearchPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchPlaces404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SearchPlaces404JSONResponse) VisitSearchPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchPlaces422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SearchPlaces422JSONResponse) VisitSearchPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchPlaces429JSONResponse struct{ RateLimitedJSONResponse }
+
+func (response SearchPlaces429JSONResponse) VisitSearchPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RateLimitedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchPlaces503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SearchPlaces503JSONResponse) VisitSearchPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ServiceUnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlaceRequestObject struct {
+	TripId  TripId  `json:"tripId"`
+	PlaceId PlaceId `json:"placeId"`
+}
+
+type DeletePlaceResponseObject interface {
+	VisitDeletePlaceResponse(w http.ResponseWriter) error
+}
+
+type DeletePlace204Response struct {
+}
+
+func (response DeletePlace204Response) VisitDeletePlaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeletePlace401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response DeletePlace401JSONResponse) VisitDeletePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeletePlace403JSONResponse) VisitDeletePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeletePlace404JSONResponse) VisitDeletePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaceRequestObject struct {
+	TripId  TripId  `json:"tripId"`
+	PlaceId PlaceId `json:"placeId"`
+	Body    *UpdatePlaceJSONRequestBody
+}
+
+type UpdatePlaceResponseObject interface {
+	VisitUpdatePlaceResponse(w http.ResponseWriter) error
+}
+
+type UpdatePlace200JSONResponse Place
+
+func (response UpdatePlace200JSONResponse) VisitUpdatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlace401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response UpdatePlace401JSONResponse) VisitUpdatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdatePlace403JSONResponse) VisitUpdatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdatePlace404JSONResponse) VisitUpdatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlace409JSONResponse struct{ VersionConflictJSONResponse }
+
+func (response UpdatePlace409JSONResponse) VisitUpdatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VersionConflictJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlace422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdatePlace422JSONResponse) VisitUpdatePlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type TransferTripRequestObject struct {
 	TripId TripId `json:"tripId"`
 	Body   *TransferTripJSONRequestBody
@@ -2849,6 +3566,21 @@ type StrictServerInterface interface {
 	// UpdateMember Ubah peran anggota (owner)
 	// (PATCH /trips/{tripId}/members/{userId})
 	UpdateMember(ctx context.Context, request UpdateMemberRequestObject) (UpdateMemberResponseObject, error)
+	// ListPlaces Tempat yang disimpan di trip
+	// (GET /trips/{tripId}/places)
+	ListPlaces(ctx context.Context, request ListPlacesRequestObject) (ListPlacesResponseObject, error)
+	// CreatePlace Simpan tempat (editor)
+	// (POST /trips/{tripId}/places)
+	CreatePlace(ctx context.Context, request CreatePlaceRequestObject) (CreatePlaceResponseObject, error)
+	// SearchPlaces Cari tempat (editor)
+	// (GET /trips/{tripId}/places/search)
+	SearchPlaces(ctx context.Context, request SearchPlacesRequestObject) (SearchPlacesResponseObject, error)
+	// DeletePlace Hapus tempat (editor)
+	// (DELETE /trips/{tripId}/places/{placeId})
+	DeletePlace(ctx context.Context, request DeletePlaceRequestObject) (DeletePlaceResponseObject, error)
+	// UpdatePlace Ubah tempat (editor)
+	// (PATCH /trips/{tripId}/places/{placeId})
+	UpdatePlace(ctx context.Context, request UpdatePlaceRequestObject) (UpdatePlaceResponseObject, error)
 	// TransferTrip Pindahkan kepemilikan (owner)
 	// (POST /trips/{tripId}/transfer)
 	TransferTrip(ctx context.Context, request TransferTripRequestObject) (TransferTripResponseObject, error)
@@ -3523,6 +4255,153 @@ func (sh *strictHandler) UpdateMember(w http.ResponseWriter, r *http.Request, tr
 	}
 }
 
+// ListPlaces operation middleware
+func (sh *strictHandler) ListPlaces(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request ListPlacesRequestObject
+
+	request.TripId = tripId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPlaces(ctx, request.(ListPlacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPlaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPlacesResponseObject); ok {
+		if err := validResponse.VisitListPlacesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePlace operation middleware
+func (sh *strictHandler) CreatePlace(w http.ResponseWriter, r *http.Request, tripId TripId) {
+	var request CreatePlaceRequestObject
+
+	request.TripId = tripId
+
+	var body CreatePlaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreatePlace(ctx, request.(CreatePlaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePlace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePlaceResponseObject); ok {
+		if err := validResponse.VisitCreatePlaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchPlaces operation middleware
+func (sh *strictHandler) SearchPlaces(w http.ResponseWriter, r *http.Request, tripId TripId, params SearchPlacesParams) {
+	var request SearchPlacesRequestObject
+
+	request.TripId = tripId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SearchPlaces(ctx, request.(SearchPlacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchPlaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchPlacesResponseObject); ok {
+		if err := validResponse.VisitSearchPlacesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePlace operation middleware
+func (sh *strictHandler) DeletePlace(w http.ResponseWriter, r *http.Request, tripId TripId, placeId PlaceId) {
+	var request DeletePlaceRequestObject
+
+	request.TripId = tripId
+	request.PlaceId = placeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeletePlace(ctx, request.(DeletePlaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePlace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePlaceResponseObject); ok {
+		if err := validResponse.VisitDeletePlaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePlace operation middleware
+func (sh *strictHandler) UpdatePlace(w http.ResponseWriter, r *http.Request, tripId TripId, placeId PlaceId) {
+	var request UpdatePlaceRequestObject
+
+	request.TripId = tripId
+	request.PlaceId = placeId
+
+	var body UpdatePlaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdatePlace(ctx, request.(UpdatePlaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePlace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePlaceResponseObject); ok {
+		if err := validResponse.VisitUpdatePlaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // TransferTrip operation middleware
 func (sh *strictHandler) TransferTrip(w http.ResponseWriter, r *http.Request, tripId TripId) {
 	var request TransferTripRequestObject
@@ -3561,72 +4440,85 @@ func (sh *strictHandler) TransferTrip(w http.ResponseWriter, r *http.Request, tr
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7Fz7bxu3k/9XiL37ocVtJDfJ9/A9A8UhdZLGzaOG7RQ4xIE9K4609HLJLR921cD/+2FIrrSSVrIcP9Km",
-	"+SWRtUtyOPOZB2eG+pSNdN1ohcrZbPdT1oCBGh2a8Ne+uhAO9zl9FirbzRpwZZZnCmrMdjPRPs4zg797",
-	"YZBnu854zDM7KrEGGjfWpgaX7WbeC3rTTRsaa50RapJdXeXZvsN6/Rrx4e1WODaiWbuCiw9vt8J7i2bt",
-	"Cj4+vM0KVzTYNlpZDJJ5qU0hOEdFf4y0cqgcfYSmkWIETmg1PLc6PJ6v8p8Gx9lu9h/DudCH8akdvjBG",
-	"m7gSRzsyoqFJst3smZpMtIOcOWgEa9CAUlNgTnCo2MhXvsmu8uyddntajcXEh/3dN1EvhfOGCSVYgdLX",
-	"jIsGLKgJ44JZNBdoElEvtVcPQM9x4AZwyBk48KzwFSgGkXWMIEb0vFfgXYnK0eoPwaafAnOknggV6bJo",
-	"rdCKlVAISyT9BlLwsOZLEPIhaNq3AlSCzwWtnjMj1Ii+BA4kwLFAySN1aIhcQpYUI3f/xD0HB8x6DiXj",
-	"whdQMm0IVhKEGrCzkTcGlTtjBRphBbsg+phDU4DxwRCkFYiAPXA40WZKn1H5Otv9kDkDyjbaOLAiy7MG",
-	"1UQoaEBleVZDFf6/FBYcZHlWoAR1Tp9oeTWF7OOKZciz53jxhgR8iL97tIExjdENGieircAahKQPS1vF",
-	"MXjpWIWMyJh4BYyYq0tWgQTPuKi01WpSgRpkPQtH6/Ypq+GPN6gmrsx2/73TZxzTN7o4x5GjkZH9q4T2",
-	"fz3SHLcS6B69eJVnSUo0BjgXtF+QB505o/XtkXySZM64IPFaABdlrNXpKIFwkPXsKEF27YqfVtm3uPxh",
-	"UoEGDau01PUiDTMtPR0HNe0lokZrYYKroj5AC4pZAQ1zUDdC5gTgAkqwwPYV1wqtgEGvZ5v7rA9REvN1",
-	"Pq7QsPR+FOjHdQjYS4JtlaMAfmoSivPMLxnLPBvPnF6eKe1Ox8G2Ez2u1PyUvgIp9WV4eVlspG1aytOR",
-	"1DbOJiSeOq1PJZgJbWuFyVmeGXB4KkUtIgW0xGju5vrU8RWCdOUqilFddPfK8QKlbmpURJl1MKHxOQ3i",
-	"fhTk1je7deC87U6kq54Xl+SQRuWBiD5xxECvR/UMEu9PwS0EKRwcPnKixj6zgH80wqC90RjBtwiC8sxo",
-	"ea0liFs5pDeX2RAmDXMsUJl3t7meO3vhpVUe3ZKoMPy6VflXJ5o8c7pCtWqrXgFFl1xUwoiaWaxAigE7",
-	"CjEdG/kaWI1qKuoGKIqx5SM13cJybSP6lqT1wjgweCHwske5P4exYUpz2rrRu2CpEc26+ZYYMn91iZI+",
-	"Nq3nyGGisbVGyIXThoypwEs0vTYsjjxuxb/IyRkqriF/vaScUGjATOlY2aM2naBsE2NnwRt5apiu4vR1",
-	"iI3Ij4Jx82PIOfBLkClkWgBClmfKSwmFxDYCWVVQxU8DXgKmoG7o3Wzn37tPdrYabp2oA5xH2rpVmg99",
-	"I6Bk3vlygTyh3H8/nWNUKIcTNDfQfqVdP4atA+NusyUnnOyfOjn4zrMZ3X3KHyeKwlygq8P1tJF8jpIV",
-	"ns7XvRZ86xzGNwjeCIIPj61lWxNeu1bc7xv+Tdx/R3HfxJRsUv63WBfYc36FC3BgTr0Jh/BryTzXQt0w",
-	"rrtVCEHJ0TaA8BbN6VY2f4kv7cBES97d9CyimO9sPfvWadF9RdnHosY/tVoIYp5ZAcNfoAIT0jDhz7dQ",
-	"gbVg2r9/gSk03vSnZIilfXmMC5zBYOmADq5kY+00K+ASQOWsFhYkRcJnQ/p+2AAHMzhvJmcD9v7wDZMe",
-	"DKNgS0I12Ab9nFRVgVvE+aIhaFm/bEX+OoGGcFifjrSP2Z3VaeoAIrtKUcpiM6icGOfMG+/YJVTOkz2d",
-	"QOHVZJDF+e11OEuKPs9sgTEw3aiIjQRF2Ocw7SHuF19LKFkJRrAppRtjBrLxBIBaKFGDZBacZ0TfoJeB",
-	"N1X1aE63lrjr6MnGJdr3bh6hJcvRBeoCmR2MdujJO3o1X3Jmc1pALEBnSR4reO41FEY0ayO6r0ez1yL4",
-	"3vGyBIkboGGduJYPp/pSoaGBWxxSafyxAWXHfS791n5yHclrg8hvCHtYi7Qp0KNi73Vh3qKMiOtBRI3R",
-	"YyEZJ0v/s9YTiXmqtgCHrWQxq+bMGBS/+fzU3XYJozC2XSoM6U3/Wxx5I9z0iLgfGZNqjntaV6KnOHEU",
-	"H7NReM6EtR45g7FDk1jErJioR1SAe+Vc86uS05wdQY1HwuGPb+CP/EQd0bLIhGLzBDplDZFxPbLDZ4d7",
-	"r/aPX+wdvz98Mag5sxjeYP8anKiQAMt2s7j+vGpPLiJkyRL9c9ZBI17jNJYPhRrrnj158jqswgIVGFDM",
-	"K+crVmD4L9U4GAfF2qo+O5CgyAIMTtR7qjtSeSIUuLmXPmfnIEFRTfmshgrZBNVZzqhWxZyXwrJKc6RM",
-	"6Ik6US8Ub7RQjnQc6gJKGlegcVBCQ+nTiai8E5E1x8+OXh8Nah45kc5IWUsNe3aw33Gru9nO4IfBDqFG",
-	"N6igEdlu9mSwM3iS5aHpIQh8SIWbIceLYag801dNb5gYc72l4L6Jda6z5y9+O33z68/7734k+J8N2HMR",
-	"zZVwnpEvBwmWPd15mjOLWkJ5okBCDS6wyrVV+FnCuEZFVo7+n4KEpGu6sSIMCNFgWPpEnT07ODh98e63",
-	"H+cIOiO+8868UQysBusrxgXUj+gfqlmHQZUVUQCkJqzQEstUxWvlb+jM8Ij+iTMXSMf5BlKZmapyyCFR",
-	"RJLy5yK0D9Cjtp2gILZVUWBkgYJhpu6TWS049ZqgdT9pPr2zsvlyqflqtTHl8c7OnS0X7GxvV4MpwQoZ",
-	"5UBgfLrzdN1kM+qGs24QGvD48fUDVnojugYu2/3wMc+sr2sw02w3C4xZqaR/VwaI09cEXjUB9X2WZw4m",
-	"lowqKUr2kaaNOjMJ9m44AikLGFVE4gR7FOe5aAgMQs6cSGw4CYgbm8B8TkogQXb05snOYyr3l0Fl1Im6",
-	"xGKXvjhT+Ic7S8pRJO7m4ckw8Ph/JzAB+eNgMGjfCioxOFGvMTyadXRwEZf65ejXd6wCgwrikYaI8BWw",
-	"jroCh6DBhdGXFk18zyJPmtAIxcOpKFDbB/eXQglbRha0uO92sH1I7Vi/ezTTuWVPZew5CFc8X/8468Bd",
-	"O3BZUKT9yY1Fzs0g0tom8acIubu+JWMFfdOSH5cU8MnO4z68gIluoApYECTbSyyyPCsReDoxv9GjWYy3",
-	"vlVtmYCrTVpxhBItCFo5diFFVlyvAiEYXIv/t6gm7Y5a9MyBHTjaMv07mlUb8WfYGiPZs/9iB6/3Xnw/",
-	"OFFnQaZnwRWHRxdoxFhgiI+FEw2twEUbnDSoOFatts16zfITZX0DU0ibjKpQUPqDNW21EhSzWKNyYKAP",
-	"zEe0441YXmo58+c+zOmQkgdh5QGLLpVcMRPKoVEgc0oseEv+6pJEHxIJZ8OzwYl6JySI0NxET4soqLlf",
-	"S5uK2wn+irw+M8iFwZHrBE9LsCV7soDaebp2SN7MZvntgdwn7rsBdJ79a+fJVg6l0/O4SQ3e+sDn7TRA",
-	"6on2bn3UROAvofF21s3HBePgoACLAckUOLStWwm6gxW8vYnLrPjvp33hLBniCikS27jP1/GV3r2Vs8aY",
-	"pNKL5PyMLrXO3GNEkVbo63I92I+B6Mb97WHFoIEKSjYfMN+tnVqHddpvrKrbIYxG2CyIc3Hjz8Lz1IFz",
-	"P3Fbt+J+tXiwI2W4zxgupMJ7+B0hNcu9xiDuh+t1brmF9ubB31VXoD+H1cmYkFnqiNIFK7UoyabT/tGr",
-	"mcdoQozjQDXQWuQ3QlUxtKmQg/SXYCxQd98ICu9Sv3A0sQ0aBSXFRSeKCnuXUDALNeStJaZgIpwGkofR",
-	"I236fElqVPlaQbXYjdODrveKh1ibTggiwExC5T8TLOsCflGCY75dyWIsyM4h3Q+mGjeZwLeYfYED1UEb",
-	"koZDuFDi89VxQbtm83Yje5mCmx4XEfm0jj1vhHXHKXi4FYu2KvIcp579xRJPT+c/qWPcX9BQyqyk+pKj",
-	"MxpIVpP3vyOWPoexAxONAC3Yg7J8jaOJ1YvjaOfuwyJ0SiRbGYQf7t3LBOFwUXhwOWvoBAqO4uMYy4Zy",
-	"wG0cz+cnEWby/MmD2+R7wufhp3hJ6Sq6HIkOV8X7PHw/E+91Md0xHfMbb2/nebeIkudXlW7pq1+FmDcl",
-	"wywaF/whifO7IMrve3VhnaXtZ9TOg0DyS0U7z9FRYjKwkM/vJ6l1ZmTx+Nm35PyVYbpkR+e4Btyo7Glg",
-	"ipmjaBVJbgUaumOTh7I2E203FZ1nQtLXoHIhGUR57pQOqvBEnaSLTZ3mp5Msn2WgAq77wqJYXbtnCxgX",
-	"+avE2cchWmwvKP2FVZ0G/M8W5nTpRtgdmeFQcgl6sd6WrJrj9mSwMWTZT+88RNAS19ombAmnktQME48r",
-	"oaWaTMHfxiGEPcwC8JhlDvF+LOts8gqfb9o2hFYPcNz6MuHV4lWUdWiKcdaAhSMhi4WPeN0sXeO43cni",
-	"YWzQXYV0cgGbn2NUhp/a+/Ubw75DvNBVF3rXBX7PY+Lh76Pme0Tu1gz9XN3Or31z9msIVx/7pNZGL5ud",
-	"weytB3EHC3dhtvAK7+nYGtoQQ+Gw0VZYMWD/FytySyEXhWlQlcJ8qXD2CGsPS7FjBxHz7+7E4i/dYqdV",
-	"CzTnofxPbAqlIovWg2DnUFMzBjsOnvUc6jz1DDQghZpEtvVFqMmRLMjtnvxJz1WVh3Yri/Ds+akAYnJ0",
-	"K/8Av3EcenUinr+LPYrfr4HzJvsz/BR/M2WLZMEqzr7WrME2TL1HzxEEsng07juZPrjef5mz6nZ6/+3Q",
-	"utWh9TPNReqLH36KP050TYhZ6wtMtx5uXi/+6g13rHp3f/Anhaexthf5wCwqLox40JA1/SzVtYanI9u7",
-	"tzgLF7u+pcW+BEKDpSC5r0B0uyOp696EuNvUSXvJ4p6zsu0yf0UADtivJAsmoU6lqWjO/wHAPAhJ/djP",
-	"1WAtZOhA24DNxYL8yuWCDx8JabErr69p7hAlOHGBzGrmSuw0D2JjqSOSgeKht0crphUybcQktmeGix3Z",
-	"EBoxvPghADoRt9LVHpqMwkRcwERp68TIDjp9pLFNaLVbdPG6Q972d+VhLiI3/bIVI6fdmZCk3zNdKJbn",
-	"LLn6OEvMKYVsSpekyN+eKUpkHKaPiukjDlPWUKOvHrP4k3ad8fNo4+rj1f8PAA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

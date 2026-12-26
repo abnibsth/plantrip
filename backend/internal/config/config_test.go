@@ -23,7 +23,7 @@ func setEnv(t *testing.T, env map[string]string) {
 	// Clear every variable Load reads so the host environment cannot leak in.
 	for _, k := range []string{
 		"APP_ENV", "APP_URL", "API_PORT", "DATABASE_URL", "DEV_LOGIN",
-		"AI_DAILY_LIMIT", "PLACES_PROVIDER",
+		"AI_DAILY_LIMIT", "PLACES_PROVIDER", "PLACES_USER_AGENT",
 	} {
 		t.Setenv(k, "")
 	}

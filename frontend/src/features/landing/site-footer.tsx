@@ -1,6 +1,9 @@
 import { Mountain } from "lucide-react";
 
 import { footer, nav } from "./content";
+import { TombolMulai } from "./tombol-mulai";
+
+const TAUTAN = "flex min-h-11 items-center text-base text-kabut transition-colors duration-150 hover:text-awan";
 
 /**
  * The footer is the ground the camp above stands on, so the page ends in the
@@ -23,15 +26,15 @@ export function SiteFooter() {
           {footer.kolom.map((kolom) => (
             <nav key={kolom.judul} aria-label={kolom.judul} className="flex flex-col">
               <p className="mb-1 text-small font-semibold text-tunas">{kolom.judul}</p>
-              {kolom.tautan.map((tautan) => (
-                <a
-                  key={tautan.href}
-                  href={tautan.href}
-                  className="flex min-h-11 items-center text-base text-kabut transition-colors duration-150 hover:text-awan"
-                >
-                  {tautan.label}
-                </a>
-              ))}
+              {kolom.tautan.map((tautan) =>
+                tautan.href === "/masuk" ? (
+                  <TombolMulai key={tautan.href} label={tautan.label} className={TAUTAN} />
+                ) : (
+                  <a key={tautan.href} href={tautan.href} className={TAUTAN}>
+                    {tautan.label}
+                  </a>
+                ),
+              )}
             </nav>
           ))}
         </div>

@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 import { garisPantai, jalurTanah, susunTitik, urutkan } from "./bukit";
 import { GALERI } from "./galeri";
 import { JENIS } from "./jenis";
-import { KOTA, type Kota } from "./kota";
-import { jarak, TEMPAT, tripDari } from "./tempat";
+import { kelompokkan } from "./kelompok";
+import { jarak, KOTA, type Kota } from "./kota";
+import { TEMPAT, tripDari } from "./tempat";
 
 describe("tempat jelajah", () => {
   it("has unique slugs and a photo on disk for every place", () => {
@@ -20,22 +21,32 @@ describe("tempat jelajah", () => {
     expect(Object.keys(GALERI).filter((s) => !slug.has(s))).toEqual([]);
   });
 
-  it("starts every city at one of its own places, none of them on the far side of the island", () => {
+  it("starts every city at one of its own places, none of them out of reach", () => {
     for (const kota of Object.keys(KOTA) as Kota[]) {
       const sekota = TEMPAT.filter((t) => t.kota === kota);
       expect(sekota.map((t) => t.slug)).toContain(KOTA[kota].awal);
-      expect(sekota.filter((t) => t.km > 200)).toEqual([]);
+      expect(sekota.filter((t) => t.km > 320)).toEqual([]);
       expect(sekota.filter((t) => !(t.jenis in JENIS))).toEqual([]);
     }
   });
 
-  it("stays in the western end of Java", () => {
+  it("stays inside Indonesia, in an area with enough to wander through", () => {
     for (const t of TEMPAT) {
-      expect(t.lat, t.nama).toBeGreaterThan(-7.5);
-      expect(t.lat, t.nama).toBeLessThan(-5.5);
-      expect(t.lng, t.nama).toBeGreaterThan(105);
-      expect(t.lng, t.nama).toBeLessThan(108);
+      expect(t.lat, t.nama).toBeGreaterThan(-11);
+      expect(t.lat, t.nama).toBeLessThan(6);
+      expect(t.lng, t.nama).toBeGreaterThan(95);
+      expect(t.lng, t.nama).toBeLessThan(141);
     }
+    for (const kota of Object.keys(KOTA)) {
+      expect(TEMPAT.filter((t) => t.kota === kota).length, kota).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it("gives a trip the clock of its own area", () => {
+    const zona = (slug: string) => tripDari(TEMPAT.find((t) => t.slug === slug)!).timezone;
+    expect(zona("gunung-bromo")).toBe("Asia/Jakarta");
+    expect(zona("gunung-batur")).toBe("Asia/Makassar");
+    expect(zona("wayag")).toBe("Asia/Jayapura");
   });
 
   it("measures distance along the globe", () => {
@@ -81,5 +92,19 @@ describe("bukit", () => {
     expect(jalurTanah(gunung)).not.toContain("NaN");
     const bandung = susunTitik(urutkan(TEMPAT.filter((t) => t.kota === "bandung")));
     expect(garisPantai(bandung)).toBe(0);
+  });
+});
+
+describe("kelompokkan", () => {
+  const titik = [{ n: "a", x: 0, y: 0 }, { n: "b", x: 10, y: 0 }, { n: "c", x: 100, y: 0 }];
+  const nama = (k: { n: string }[][]) => k.map((g) => g.map((t) => t.n).join(""));
+
+  it("puts close points together and loses none", () => {
+    expect(nama(kelompokkan(titik, 40, () => false))).toEqual(["ab", "c"]);
+    expect(nama(kelompokkan(titik, 0, () => false))).toEqual(["a", "b", "c"]);
+  });
+
+  it("always shows the chosen one", () => {
+    expect(nama(kelompokkan(titik, 40, (t) => t.n === "b"))).toEqual(["ba", "c"]);
   });
 });

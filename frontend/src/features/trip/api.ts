@@ -22,6 +22,7 @@ export const kunci = {
   trip: (id: string) => ["trips", id] as const,
   undangan: (id: string) => ["trips", id, "invites"] as const,
   itinerary: (id: string) => ["trips", id, "itinerary"] as const,
+  tempat: (id: string) => ["trips", id, "places"] as const,
 };
 
 export function useTrips() {

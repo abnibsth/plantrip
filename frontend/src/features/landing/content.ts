@@ -72,8 +72,8 @@ export const hero = {
 export const jelajah = {
   id: "jelajah",
   jam: "06.30",
-  judul: "Dari laut ke gunung, berangkat dari Jakarta atau Bandung.",
-  isi: "Makin ke kanan makin tinggi. Klik tempatnya buat lihat ceritanya, letaknya di Google Maps, dan langsung bikin trip ke sana.",
+  judul: "Dari laut ke gunung, dari Sumatera sampai Papua.",
+  isi: "Pilih daerahnya, terus geser. Makin ke kanan makin tinggi. Klik tempatnya buat lihat ceritanya, letaknya di Google Maps, dan langsung simpan ke trip kamu.",
 } as const;
 
 export const pilihTempat = {
@@ -144,8 +144,6 @@ export const pilihTempat = {
 /** A place on the 11.30 map. */
 export interface TempatPeta {
   nama: string;
-  /** Puts the map label above the pin, where the one below would cover a neighbour. */
-  labelDiAtas?: boolean;
   lat: number;
   lng: number;
   catatan: string;
@@ -169,12 +167,23 @@ export type Lisensi = keyof typeof LISENSI;
 export const susunRute = {
   id: "susun-rute",
   jam: "11.30",
-  judul: "Dari daftar tempat jadi rencana harian.",
-  isi: "Geser petanya sampai ke ujung Indonesia, lalu klik tempatnya buat lihat detailnya.",
+  judul: "Mau liburan ke mana? Semuanya ada di peta.",
+  isi: "Klik fotonya buat lihat tempatnya. Kalau bingung, mulai dari yang paling ramai atau yang ratingnya paling tinggi.",
+  judulTab: "Pilih daftar",
+  tab: [
+    { id: "ramai", nama: "Ulasan terbanyak" },
+    { id: "rating", nama: "Rating tertinggi" },
+    { id: "rute", nama: "Contoh rute" },
+  ],
+  /** Filled in on the server, so the whole list of ratings stays off the page. */
+  sumber: {
+    ramai: (tanggal: string, jumlah: number) => `Dibaca di Google Maps, ${tanggal}, dari ${jumlah} wisata alam yang dicek.`,
+    rating: (tanggal: string) => `Dibaca di Google Maps, ${tanggal}. Yang ulasannya di bawah 1.000 nggak dihitung.`,
+  },
+  garis: "Garisnya urutan kunjungan, bukan rute jalan.",
   hari: "Sab, 14 Mar 2026",
   pulau: "Nusa Penida, Bali",
-  // Its own example, not the winner of the vote above: the drawn map under this
-  // section is of Nusa Penida. All three are real spots there.
+  // Its own example, not the winner of the vote above. All three are real spots.
   item: [
     {
       jam: "08.30", nama: "Kelingking Beach", lat: -8.7513, lng: 115.473, catatan: "Berangkat subuh biar belum ramai",
@@ -217,7 +226,7 @@ export const susunRute = {
   // then says so instead of showing somewhere else.
   lainnya: [
     {
-      nama: "Diamond Beach", lat: -8.7761, lng: 115.619, labelDiAtas: true, catatan: "Pantai pasir putih di bawah tebing timur",
+      nama: "Diamond Beach", lat: -8.7761, lng: 115.619, catatan: "Pantai pasir putih di bawah tebing timur",
       maps: "Diamond Beach, Nusa Penida",
       foto: {
         src: "/foto/tempat/diamond-beach.jpg",
@@ -257,19 +266,6 @@ export const susunRute = {
         sumber: "https://commons.wikimedia.org/w/index.php?curid=199159349",
       },
     },
-  ] as readonly TempatPeta[],
-  // Shown once the map is zoomed out to the whole country. Coordinates from
-  // OpenStreetMap. These photos still miss their photographer, here and in
-  // docs/CREDITS.md, so the panel cannot name one yet.
-  tujuan: [
-    { nama: "Nusa Penida", lat: -8.7278, lng: 115.5444, catatan: "Klungkung, Bali", maps: "Nusa Penida", foto: { src: "/foto/nusa-penida.jpg", alt: "Tebing Kelingking menjorok ke laut biru." } },
-    { nama: "Pulau Padar", lat: -8.6627, lng: 119.5557, catatan: "Labuan Bajo, Nusa Tenggara Timur", maps: "Pulau Padar", foto: { src: "/foto/padar.jpg", alt: "Bukit savana Pulau Padar dengan teluk berpasir." } },
-    { nama: "Raja Ampat", lat: -0.5764, lng: 130.2743, catatan: "Papua Barat Daya", maps: "Piaynemo, Raja Ampat", foto: { src: "/foto/raja-ampat.jpg", alt: "Pulau-pulau karst di laguna toska Raja Ampat." } },
-    { nama: "Gunung Bromo", lat: -7.9425, lng: 112.953, catatan: "Jawa Timur", maps: "Gunung Bromo", foto: { src: "/foto/bromo.jpg", alt: "Kaldera Tengger dan Gunung Bromo." } },
-    { nama: "Danau Toba", lat: 2.6109, lng: 98.9023, catatan: "Sumatera Utara", maps: "Danau Toba", foto: { src: "/foto/toba.jpg", alt: "Danau Toba dengan bukit di sekelilingnya." } },
-    { nama: "Gunung Rinjani", lat: -8.4114, lng: 116.4573, catatan: "Lombok, Nusa Tenggara Barat", maps: "Gunung Rinjani" },
-    { nama: "Kepulauan Derawan", lat: 2.2844, lng: 118.2437, catatan: "Berau, Kalimantan Timur", maps: "Pulau Derawan" },
-    { nama: "Bunaken", lat: 1.6143, lng: 124.7755, catatan: "Manado, Sulawesi Utara", maps: "Pulau Bunaken" },
   ] as readonly TempatPeta[],
 } as const;
 

@@ -17,18 +17,24 @@ type Querier interface {
 	// Only the hash of an invite token is stored, like session tokens.
 	CreateInvite(ctx context.Context, arg CreateInviteParams) (TripInvite, error)
 	CreateItineraryItem(ctx context.Context, arg CreateItineraryItemParams) (ItineraryItem, error)
+	CreatePlace(ctx context.Context, arg CreatePlaceParams) (Place, error)
 	// Only the SHA-256 hash of the session token is ever stored, so a database
 	// leak cannot be replayed as a login. See docs/ARCHITECTURE.md section 5.
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateTrip(ctx context.Context, arg CreateTripParams) (Trip, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteItineraryItem(ctx context.Context, arg DeleteItineraryItemParams) (int64, error)
+	// Itinerary items at this place stay, without it: see the foreign key.
+	DeletePlace(ctx context.Context, arg DeletePlaceParams) (int64, error)
 	DeleteSession(ctx context.Context, tokenHash []byte) error
 	DeleteSessionsForUser(ctx context.Context, userID pgtype.UUID) error
 	DeleteTrip(ctx context.Context, id pgtype.UUID) error
 	GetActiveInvite(ctx context.Context, tokenHash []byte) (GetActiveInviteRow, error)
 	GetItineraryItem(ctx context.Context, arg GetItineraryItemParams) (ItineraryItem, error)
 	GetMemberRole(ctx context.Context, arg GetMemberRoleParams) (string, error)
+	GetPlace(ctx context.Context, arg GetPlaceParams) (Place, error)
+	// The same place from the same source, saved earlier.
+	GetPlaceByProvider(ctx context.Context, arg GetPlaceByProviderParams) (Place, error)
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByGoogleSub(ctx context.Context, googleSub *string) (User, error)
@@ -44,6 +50,7 @@ type Querier interface {
 	// One day's items in order. A null day is the unscheduled list.
 	ListItineraryDay(ctx context.Context, arg ListItineraryDayParams) ([]ItineraryItem, error)
 	ListMembers(ctx context.Context, tripIds []pgtype.UUID) ([]ListMembersRow, error)
+	ListPlaces(ctx context.Context, tripID pgtype.UUID) ([]Place, error)
 	// The trips a person is an active member of, or just one of them when trip_id
 	// is given. Joining through trip_members is what keeps everyone else's trips
 	// out: a non-member gets no row, the same as for a trip that does not exist.
@@ -60,6 +67,7 @@ type Querier interface {
 	// the end of the unscheduled list, keeping its order (docs/PRD.md 4.2).
 	UnscheduleOutside(ctx context.Context, arg UnscheduleOutsideParams) error
 	UpdateItineraryItem(ctx context.Context, arg UpdateItineraryItemParams) (ItineraryItem, error)
+	UpdatePlace(ctx context.Context, arg UpdatePlaceParams) (Place, error)
 	UpdateTrip(ctx context.Context, arg UpdateTripParams) error
 	// Development-only sign-in. There is no Google account behind it, so the email
 	// is the identity, and the conflict target is the lower(email) index.

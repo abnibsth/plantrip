@@ -20,6 +20,7 @@ import (
 	"plantrip/backend/internal/config"
 	"plantrip/backend/internal/httpapi"
 	"plantrip/backend/internal/itinerary"
+	"plantrip/backend/internal/place"
 	"plantrip/backend/internal/store"
 	"plantrip/backend/internal/trip"
 )
@@ -31,6 +32,10 @@ const dbConnectTimeout = 10 * time.Second
 // shutdownTimeout is how long in-flight requests get to finish after a stop
 // signal before the process exits anyway.
 const shutdownTimeout = 15 * time.Second
+
+// nominatimURL is the public OpenStreetMap search. Fine for development; task
+// 4.3 picks the provider for production.
+const nominatimURL = "https://nominatim.openstreetmap.org"
 
 func main() {
 	if err := run(); err != nil {
@@ -96,6 +101,7 @@ func run() error {
 		Handler: httpapi.New(cfg, log, authSvc, httpapi.Services{
 			Trips:     trip.New(pool),
 			Itinerary: itinerary.New(pool),
+			Places:    place.New(pool, place.NewNominatim(nominatimURL, cfg.PlacesUserAgent)),
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,

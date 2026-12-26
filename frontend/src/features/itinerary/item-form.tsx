@@ -9,7 +9,7 @@ import { Button, Dialog, Input, Select, Textarea, useToast } from "@/components/
 import { tampilkanError } from "@/features/trip/trip-form";
 import { PesanGagal } from "@/features/trip/bagian";
 import { daftarHari } from "@/features/trip/waktu";
-import { ApiProblem, type Category, type ItineraryItem, type Trip } from "@/lib/api/client";
+import { ApiProblem, type Category, type ItineraryItem, type Place, type Trip } from "@/lib/api/client";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 import { useSimpanItem } from "./api";
@@ -21,6 +21,7 @@ const MAKS_BIAYA = 10_000_000_000;
 const skema = z
   .object({
     title: z.string().trim().min(1, "Isi dulu mau ngapain.").max(120, "Judul maksimal 120 huruf."),
+    place_id: z.string(),
     day: z.string(),
     start_time: z.string(),
     end_time: z.string(),
@@ -42,10 +43,11 @@ const skema = z
 
 type Isi = z.infer<typeof skema>;
 
-/** An input cannot hold null, so "no day" and "no time" are empty strings here. */
+/** An input cannot hold null, so "no day", "no time" and "no place" are empty strings here. */
 function keForm(item: ItineraryItem): Isi {
   return {
     title: item.title,
+    place_id: item.place_id ?? "",
     day: item.day ?? "",
     start_time: item.start_time ?? "",
     end_time: item.end_time ?? "",
@@ -64,13 +66,19 @@ export function bacaRupiah(teks: string): number {
 /** Adds an item to `hari`, or edits `item`. Mount it only while it is open. */
 export function ItemForm({
   trip,
+  places,
   item,
   hari,
+  awal,
   onClose,
 }: {
   trip: Trip;
+  /** The places saved in this trip, to pick from. */
+  places: readonly Place[];
   item?: ItineraryItem;
   hari: string;
+  /** What a new item starts with. */
+  awal?: Partial<Isi>;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -84,13 +92,25 @@ export function ItemForm({
     control,
     handleSubmit,
     setError,
+    setValue,
+    getValues,
     reset,
     formState: { errors },
   } = useForm<Isi>({
     resolver: zodResolver(skema),
     defaultValues: item
       ? keForm(item)
-      : { title: "", day: hari, start_time: "", end_time: "", category: "wisata", estimated_cost: 0, note: "" },
+      : {
+          title: "",
+          place_id: "",
+          day: hari,
+          start_time: "",
+          end_time: "",
+          category: "wisata",
+          estimated_cost: 0,
+          note: "",
+          ...awal,
+        },
   });
 
   const kirim = handleSubmit(async (isi) => {
@@ -99,6 +119,7 @@ export function ItemForm({
         id: item?.id,
         isi: {
           ...isi,
+          place_id: isi.place_id || null,
           day: isi.day || null,
           start_time: isi.start_time || null,
           end_time: isi.end_time || null,
@@ -152,6 +173,7 @@ export function ItemForm({
             <p className="mt-2 rounded-input bg-awan p-3 wrap-anywhere">
               {[
                 terbaru.title,
+                places.find((p) => p.id === terbaru.place_id)?.name,
                 terbaru.day ? formatTanggal(terbaru.day) : "Belum dijadwalkan",
                 terbaru.start_time?.replace(":", "."),
                 terbaru.estimated_cost > 0 ? formatRupiah(terbaru.estimated_cost) : null,
@@ -181,6 +203,35 @@ export function ItemForm({
           error={errors.title?.message}
           {...register("title")}
         />
+        {places.length > 0 ? (
+          // Controlled: the list may arrive after the form is already open.
+          <Controller
+            control={control}
+            name="place_id"
+            render={({ field }) => (
+              <Select
+                label="Tempat"
+                error={errors.place_id?.message}
+                ref={field.ref}
+                name={field.name}
+                onBlur={field.onBlur}
+                value={field.value}
+                onChange={(event) => {
+                  field.onChange(event.target.value);
+                  const dipilih = places.find((p) => p.id === event.target.value);
+                  if (dipilih && !getValues("title").trim()) setValue("title", dipilih.name, { shouldValidate: true });
+                }}
+              >
+                <option value="">Tanpa tempat</option>
+                {places.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          />
+        ) : null}
         <Select label="Hari" error={errors.day?.message} {...register("day")}>
           {daftarHari(trip).map((tanggal, i) => (
             <option key={tanggal} value={tanggal}>

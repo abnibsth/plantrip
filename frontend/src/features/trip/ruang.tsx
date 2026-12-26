@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CalendarDays, LayoutDashboard, Lock, Settings, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, LayoutDashboard, Lock, MapPin, Settings, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { createContext, useContext, type ReactNode } from "react";
@@ -25,9 +25,10 @@ export function useTripIni(): Trip {
 const MENU = [
   { href: "", nama: "Ringkasan", Ikon: LayoutDashboard },
   { href: "/itinerary", nama: "Itinerary", Ikon: CalendarDays },
+  { href: "/tempat", nama: "Tempat", Ikon: MapPin },
   { href: "/anggota", nama: "Anggota", Ikon: Users },
-  { href: "/pengaturan", nama: "Pengaturan", Ikon: Settings },
-] as const;
+  { href: "/pengaturan", nama: "Pengaturan", pendek: "Atur", Ikon: Settings },
+] as const satisfies readonly { href: string; nama: string; pendek?: string; Ikon: LucideIcon }[];
 
 /** The frame around one trip: a sidebar on a desktop, a bottom bar on a phone. */
 export function RuangTrip({ children }: { children: ReactNode }) {
@@ -125,7 +126,7 @@ function Navigasi({ trip, bawah = false, className }: { trip: Trip; bawah?: bool
   const pathname = usePathname();
   return (
     <nav aria-label="Menu trip" className={cn("flex", className)}>
-      {MENU.map(({ href, nama, Ikon }) => {
+      {MENU.map(({ href, nama, Ikon, ...menu }) => {
         const alamat = `/trips/${trip.id}${href}`;
         const aktif = pathname === alamat;
         return (
@@ -144,7 +145,8 @@ function Navigasi({ trip, bawah = false, className }: { trip: Trip; bawah?: bool
             )}
           >
             <Ikon size={20} strokeWidth={1.75} aria-hidden="true" />
-            {nama}
+            {/* Five menus side by side leave little room on a phone. */}
+            {bawah && "pendek" in menu ? menu.pendek : nama}
           </Link>
         );
       })}

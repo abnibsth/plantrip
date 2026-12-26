@@ -45,6 +45,28 @@ export function SiteHeader() {
     };
   }, []);
 
+  useEffect(() => {
+    // Every "#section" link on the page glides there instead of jumping. The
+    // browser still does the navigating, so the address, the back button and
+    // the keyboard's place on the page keep working. Only switched on for the
+    // click: as a permanent style it would also slow down reloads and going
+    // back. Reduced motion wins, because its rule in globals.css is !important.
+    let t = 0;
+    const akar = document.documentElement;
+    const klik = (e: MouseEvent) => {
+      if (!(e.target as Element).closest?.('a[href^="#"]')) return;
+      akar.style.scrollBehavior = "smooth";
+      window.clearTimeout(t);
+      t = window.setTimeout(() => akar.style.removeProperty("scroll-behavior"), 1000);
+    };
+    document.addEventListener("click", klik);
+    return () => {
+      document.removeEventListener("click", klik);
+      window.clearTimeout(t);
+      akar.style.removeProperty("scroll-behavior");
+    };
+  }, []);
+
   return (
     <header
       className={cn(
@@ -70,7 +92,7 @@ export function SiteHeader() {
               key={link.href}
               href={link.href}
               className={cn(
-                "text-base font-semibold transition-colors duration-200",
+                "inline-flex min-h-11 items-center text-base font-semibold transition-colors duration-200",
                 padat ? "text-batu hover:text-tinta" : "text-kabut hover:text-awan",
               )}
             >

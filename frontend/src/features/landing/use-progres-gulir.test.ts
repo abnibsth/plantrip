@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { majuHero, majuRute } from "./use-progres-gulir";
+import { majuHero } from "./use-progres-gulir";
 
 /**
  * These two replaced Motion's `offset` strings, so they are worth pinning: a
@@ -43,37 +43,5 @@ describe("majuHero", () => {
 
   it("does not divide by zero before layout", () => {
     expect(majuHero(rect(0, 0))).toBe(0);
-  });
-});
-
-describe("majuRute", () => {
-  const LAYAR = 1000;
-  // Start: top at 85% of the screen. End: centre at 40% of it.
-  const TINGGI = 400;
-  const MULAI = 0.85 * LAYAR;
-  const SELESAI = 0.4 * LAYAR - TINGGI / 2;
-
-  it("is 0 when the map's top reaches 85% down the screen", () => {
-    expect(majuRute(rect(MULAI, TINGGI), LAYAR)).toBeCloseTo(0);
-  });
-
-  it("is 1 when the map's centre reaches 40% down the screen", () => {
-    expect(majuRute(rect(SELESAI, TINGGI), LAYAR)).toBeCloseTo(1);
-  });
-
-  it("is half way at the midpoint between the two", () => {
-    expect(majuRute(rect((MULAI + SELESAI) / 2, TINGGI), LAYAR)).toBeCloseTo(0.5);
-  });
-
-  it("has not started while the map is still below the fold", () => {
-    expect(majuRute(rect(LAYAR, TINGGI), LAYAR)).toBeLessThan(0);
-  });
-
-  it("does not divide by zero when start and end coincide", () => {
-    // A viewport short enough that 0.85h and 0.4h - height/2 meet. Without
-    // the guard this is 0/0, and the stroke offset becomes NaN, which CSS
-    // drops: the whole route would silently vanish.
-    const tinggi = 2 * (0.4 - 0.85) * LAYAR;
-    expect(majuRute(rect(MULAI, Math.abs(tinggi)), LAYAR)).not.toBeNaN();
   });
 });

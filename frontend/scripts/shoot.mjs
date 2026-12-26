@@ -20,7 +20,7 @@ await mkdir(outDir, { recursive: true });
 for (const { name, width, height } of WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height } });
   await page.goto(url, { waitUntil: "load", timeout: 60_000 });
-  // Let the webfonts settle so the shot shows Bricolage, not the fallback.
+  // Let the webfonts settle so the shot shows the real one, not the fallback.
   await page.waitForTimeout(1500);
 
   // Above the fold first: the hero is the whole point at this size.

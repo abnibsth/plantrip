@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { Button, buttonClass } from "@/components/ui";
 import { Agenda } from "@/features/itinerary/agenda";
-import { TEMPAT, tripDari } from "@/features/jelajah/tempat";
+import { TEMPAT, type Tempat, tripDari } from "@/features/jelajah/tempat";
 import { useSession } from "@/features/session/session";
 import { useTrips } from "@/features/trip/api";
 import { GagalMuat, Rangka } from "@/features/trip/bagian";
@@ -20,19 +20,30 @@ import type { Trip } from "@/lib/api/client";
 import { IdeTujuan } from "./ide";
 import { Kalender } from "./kalender";
 import { Pembuka } from "./pembuka";
+import { PilihTrip } from "./pilih-trip";
+
+/** What is open: the new-trip form, or first the question which trip to use. */
+type Buka = { jenis: "form"; awal?: Partial<IsiTrip>; tempat?: Tempat } | { jenis: "pilih"; tempat: Tempat };
 
 /** The first page after signing in: what is next, and where to go after that. */
 export function Beranda() {
   const { data: trips, error, refetch } = useTrips();
-  // ?ke= comes from "Bikin trip ke sini" on the landing page.
+  // ?ke= comes from "Simpan ke trip" on the landing page.
   const ke = useSearchParams().get("ke");
-  const [form, setForm] = useState<{ awal?: Partial<IsiTrip> } | null>(() => {
-    const tempat = TEMPAT.find((t) => t.slug === ke);
-    return tempat ? { awal: tripDari(tempat) } : null;
-  });
-  const bikin = () => setForm({});
+  const [dibawa, setDibawa] = useState(() => TEMPAT.find((t) => t.slug === ke));
+  const [buka, setBuka] = useState<Buka | null>(null);
+  const bikin = () => setBuka({ jenis: "form" });
+  const bikinKe = (tempat: Tempat) => setBuka({ jenis: "form", awal: tripDari(tempat), tempat });
+  const bisaDiisi = trips?.filter((t) => t.role !== "viewer" && tahap(t) !== "selesai") ?? [];
+  // Decided once, as soon as the trips are known: the trip made in the form
+  // must not turn it into the question halfway through.
+  if (dibawa && (trips || error)) {
+    setDibawa(undefined);
+    if (bisaDiisi.length > 0) setBuka({ jenis: "pilih", tempat: dibawa });
+    else bikinKe(dibawa);
+  }
   const tutup = () => {
-    setForm(null);
+    setBuka(null);
     // Otherwise a reload opens the form again.
     if (ke) window.history.replaceState(null, "", "/beranda");
   };
@@ -50,7 +61,7 @@ export function Beranda() {
         {trips ? (
           <>
             {trips.length > 0 ? <Isi trips={trips} utama={utama} onBikin={bikin} /> : <CaraMulai />}
-            <IdeTujuan judul={trips.length > 0 ? "Mau ke mana lagi?" : "Mau ke mana?"} onPilih={(awal) => setForm({ awal })} />
+            <IdeTujuan judul={trips.length > 0 ? "Mau ke mana lagi?" : "Mau ke mana?"} onPilih={(awal) => setBuka({ jenis: "form", awal })} />
           </>
         ) : error ? (
           <GagalMuat error={error} onUlang={() => void refetch()} />
@@ -61,7 +72,11 @@ export function Beranda() {
           </div>
         )}
       </div>
-      <BikinTrip open={form !== null} awal={form?.awal} onClose={tutup} />
+      {buka?.jenis === "pilih" ? (
+        <PilihTrip tempat={buka.tempat} trips={bisaDiisi} onBaru={() => bikinKe(buka.tempat)} onClose={tutup} />
+      ) : (
+        <BikinTrip open={buka !== null} awal={buka?.awal} tempat={buka?.tempat} onClose={tutup} />
+      )}
     </main>
   );
 }

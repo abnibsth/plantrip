@@ -41,6 +41,8 @@
   --color-toska: #5cc4bf;
   --color-pucuk: #a9d18e;
   --color-pasir: #f3e3c3;
+  --color-bata: #d9694a;
+  --color-kayu: #7a5a3c;
 
   /* Google's own logo colours. Only for the G on the sign-in button. */
   --color-google-biru: #4285f4;
@@ -59,8 +61,12 @@
   --color-tanah: #0f2f2a;
 
   /* --- Typography (section 3) ------------------------------------------- */
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-judul), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-teks), ui-sans-serif, system-ui, sans-serif;
+
+  /* Nunito draws light for its weight, so both steps go up by one. */
+  --font-weight-semibold: 700;
+  --font-weight-bold: 800;
 
   --text-hero: clamp(4.5rem, 17vw, 16rem);
   --text-hero--line-height: 0.85;
@@ -101,6 +107,136 @@
   @keyframes awan {
     to {
       transform: translateX(90px);
+    }
+  }
+
+  /* The rest of the panorama: sun rays, sea, boat, balloon, trees, smoke. */
+  --animate-putar: putar 90s linear infinite;
+  --animate-arus: arus 4s linear infinite;
+  --animate-layar: layar var(--lama-layar, 34s) linear -9s infinite;
+  --animate-balon: balon 21s ease-in-out infinite alternate;
+  --animate-goyang: goyang 3.2s ease-in-out infinite alternate;
+  --animate-asap: asap 7.2s ease-out infinite;
+  --animate-jatuh: jatuh 900ms linear infinite;
+  --animate-riak: riak 2.8s ease-in-out infinite alternate;
+  --animate-denyut: denyut 2.2s ease-out infinite;
+
+  /* The card about one place: its photo comes closer, its words rise, and a
+     dot walks the distance to it. */
+  --animate-dekati: dekati 14s ease-out both;
+  --animate-muncul: muncul 500ms var(--ease-masuk) both;
+  --animate-tempuh: tempuh 3.6s ease-in-out infinite;
+  --animate-lompat: lompat 1.4s ease-in-out infinite alternate;
+
+  @keyframes dekati {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.09);
+    }
+  }
+
+  @keyframes muncul {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes tempuh {
+    from {
+      transform: translateX(0);
+    }
+    80%,
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes lompat {
+    to {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes putar {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* One wave is 48px, so the loop has no seam. */
+  @keyframes arus {
+    to {
+      transform: translateX(48px);
+    }
+  }
+
+  @keyframes layar {
+    from {
+      transform: translateX(-4rem);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes balon {
+    from {
+      transform: translate(-20px, 26px) rotate(-3deg);
+    }
+    50% {
+      transform: translate(50px, -8px) rotate(3deg);
+    }
+    to {
+      transform: translate(130px, 14px) rotate(-2deg);
+    }
+  }
+
+  @keyframes goyang {
+    from {
+      transform: rotate(-3deg);
+    }
+    to {
+      transform: rotate(4deg);
+    }
+  }
+
+  @keyframes asap {
+    from {
+      opacity: 0.9;
+      transform: scale(0.5);
+    }
+    to {
+      opacity: 0;
+      transform: translate(90px, -110px) scale(3.4);
+    }
+  }
+
+  /* One dash and its gap, so the water never jumps. */
+  @keyframes jatuh {
+    to {
+      transform: translateY(16px);
+    }
+  }
+
+  @keyframes riak {
+    to {
+      opacity: 0.4;
+      transform: scale(1.14);
+    }
+  }
+
+  @keyframes denyut {
+    from {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    70%,
+    to {
+      opacity: 0;
+      transform: scale(1.7);
     }
   }
 
@@ -265,7 +401,7 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 800;
   }
 
   /* One visible focus style everywhere, in laut (section 2). Only :focus-visible,
@@ -287,16 +423,15 @@
       scroll-behavior: auto !important;
     }
 
-    /* The landing page's scroll-linked effects are all driven by three custom
+    /* The landing page's scroll-linked effects are all driven by a few custom
        properties, so pinning them here switches every one of them off at once.
        This is deliberately CSS and not a hook: useReducedMotion reports null
        on the first render, and both of this page's reduced-motion bugs came
        from code that acted on that null. A media query is never stale.
 
        --maju 0 holds the parallax at its start, which is where the hero is
-       composed. --tampil and --gambar go to 1, the opposite end, because for a
-       reveal and for a drawn line the finished state is what the reader is
-       owed.
+       composed. --tampil goes to 1, the opposite end, because for a reveal the
+       finished state is what the reader is owed.
 
        On `*` rather than `:root`, and !important, because the hooks write
        these onto an element's inline style. Inheritance from :root would lose
@@ -306,7 +441,6 @@
     *::after {
       --maju: 0 !important;
       --tampil: 1 !important;
-      --gambar: 1 !important;
       --miring-x: 0 !important;
       --miring-y: 0 !important;
     }
@@ -322,7 +456,7 @@
      at 4.5rem there while the viewport is still tall, so reusing the desktop
      multiples left the name sitting underneath the place picker. */
   --nama-bawah: calc(2.39 * var(--text-hero));
-  --punggung-naik: calc(0.49 * var(--text-hero));
+  --punggung-naik: calc(0.555 * var(--text-hero));
 
   @media (width >= 40rem) {
     /* The floor matters. Between roughly 700px and 1200px --text-hero is
@@ -330,7 +464,7 @@
        picker, whose height is in fixed pixels and does not shrink with it.
        7rem clears the picker; the multiple takes over on wide screens. */
     --nama-bawah: max(7rem, calc(0.55 * var(--text-hero)));
-    --punggung-naik: calc(0.28 * var(--text-hero));
+    --punggung-naik: calc(0.345 * var(--text-hero));
   }
 
   /* The ridge is always defined relative to the name, never independently,
@@ -370,15 +504,6 @@
 }
 
 @property --tampil {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
-/* How much of the route stroke is drawn, 0..1. Separate from --maju because
-   the two pin to opposite ends under reduced motion: the parallax belongs at
-   its start, the route at its finish. */
-@property --gambar {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
@@ -778,6 +903,11 @@
   }
 }
 
+/* A chosen place inside a group: its name would only cover the neighbours. */
+.pin-peta[data-jumlah][aria-pressed="true"]:not(:hover, :focus-visible) span {
+  opacity: 0;
+}
+
 /* With a photo it is a round portrait on a small stem. */
 .pin-peta[data-foto] {
   height: 56px;
@@ -810,8 +940,50 @@
     bottom: 60px;
   }
 
+  /* The ring says what kind of place it is, as on the 11.30 map. */
+  &[data-jenis="danau"] img {
+    outline-color: var(--color-toska);
+  }
+
+  &[data-jenis="curug"] img {
+    outline-color: var(--color-tunas);
+  }
+
+  &[data-jenis="hijau"] img {
+    outline-color: var(--color-daun);
+  }
+
+  &[data-jenis="gunung"] img {
+    outline-color: var(--color-rimba);
+  }
+
   &[aria-pressed="true"] img {
     outline-color: var(--color-matahari);
+    animation: var(--animate-lompat);
+  }
+
+  /* Several places on one spot: a second photo's edge, and how many. */
+  &[data-jumlah] img {
+    box-shadow:
+      -5px -3px 0 -1px var(--color-awan),
+      -6px -4px 0 1px var(--color-daun),
+      0 6px 10px rgb(16 35 31 / 0.35);
+  }
+
+  &[data-jumlah]::before {
+    content: attr(data-jumlah);
+    position: absolute;
+    top: -8px;
+    left: calc(50% + 8px);
+    z-index: 1;
+    min-width: 26px;
+    padding: 0 6px;
+    border: 2px solid var(--color-awan);
+    border-radius: 999px;
+    background: var(--color-matahari);
+    color: var(--color-tinta);
+    font: 800 var(--text-small) / 1.6 var(--font-sans);
+    text-align: center;
   }
 }
 
@@ -830,7 +1002,7 @@
   }
 }
 
-/* A numbered stop. It turns matahari once the route has reached it. */
+/* A numbered stop of the example route. */
 .pin-peta[data-nomor] {
   align-content: center;
 
@@ -838,18 +1010,15 @@
     content: attr(data-nomor);
     display: grid;
     place-items: center;
-    width: 32px;
+    min-width: 32px;
     height: 32px;
+    padding: 0 5px;
     border: 2px solid var(--color-rimba);
-    border-radius: 50%;
-    background: var(--color-awan);
+    border-radius: 999px;
+    background: var(--color-matahari);
     color: var(--color-tinta);
     font: 700 var(--text-small) / 1 var(--font-sans);
     rotate: none;
-  }
-
-  &[data-sampai]::after {
-    background: var(--color-matahari);
   }
 
   &[aria-pressed="true"]::after {
@@ -884,16 +1053,13 @@
       outline-color: var(--color-rimba);
     }
 
-    &[data-sampai] img {
-      outline-color: var(--color-matahari);
-    }
-
     &::after {
       position: absolute;
       top: -8px;
       right: -8px;
-      width: 24px;
+      min-width: 24px;
       height: 24px;
+      padding: 0 4px;
     }
   }
 }
@@ -911,4 +1077,70 @@
 @utility prosa {
   /* Section 3: paragraphs cap at roughly 60 characters. */
   max-inline-size: 60ch;
+  /* No lone word on the last line. */
+  text-wrap: pretty;
+}
+
+/* --- The panorama of 06.30 -------------------------------------------------
+   Pins grow out of the ground, one after the other, and the far ridges slide
+   slower than the land while it is swiped. The timeline belongs to the box that
+   scrolls, and the ridges stand beside it, hence timeline-scope. */
+@keyframes tumbuh {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.3);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.05);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lereng {
+  to {
+    translate: var(--sejauh) 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panorama[data-tumbuh] .pin-panorama {
+    transform-origin: bottom;
+    animation: tumbuh 700ms var(--ease-masuk) backwards;
+  }
+
+  .panorama[data-tumbuh="tunggu"] .pin-panorama {
+    animation-play-state: paused;
+  }
+
+  @supports (animation-timeline: scroll()) and (timeline-scope: none) {
+    .panorama {
+      timeline-scope: --geser;
+    }
+
+    .panorama-geser {
+      scroll-timeline: --geser inline;
+    }
+
+    .lereng-jauh,
+    .lereng-dekat {
+      animation: lereng linear both;
+      animation-timeline: --geser;
+    }
+
+    .lereng-jauh {
+      --sejauh: -4%;
+    }
+
+    .lereng-dekat {
+      --sejauh: -9%;
+    }
+  }
+}
+
+/* While choosing a spot for a new pin, the others must not catch the click. */
+[data-menaruh] .pin-peta {
+  pointer-events: none;
 }

@@ -289,6 +289,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/{tripId}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        /** Tempat yang disimpan di trip */
+        get: operations["listPlaces"];
+        put?: never;
+        /**
+         * Simpan tempat (editor)
+         * @description Tempat dengan `provider` dan `provider_id` yang sama hanya tersimpan
+         *     sekali per trip. Menyimpannya lagi menjawab 200 dengan yang sudah ada.
+         */
+        post: operations["createPlace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/places/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Cari tempat (editor)
+         * @description Meneruskan pencarian ke penyedia dari `PLACES_PROVIDER`. Panggil saat
+         *     tombol cari ditekan, bukan di tiap ketikan: penyedia melarangnya.
+         */
+        get: operations["searchPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/places/{placeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                placeId: components["parameters"]["PlaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus tempat (editor)
+         * @description Item itinerary yang memakainya tetap ada, hanya tanpa tempat.
+         */
+        delete: operations["deletePlace"];
+        options?: never;
+        head?: never;
+        /** Ubah tempat (editor) */
+        patch: operations["updatePlace"];
+        trace?: never;
+    };
     "/trips/{tripId}/itinerary": {
         parameters: {
             query?: never;
@@ -456,8 +527,68 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        PlaceCreate: {
+            name: string;
+            address?: string | null;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            /**
+             * @description Asal datanya: `plantrip` untuk tempat di bagian Jelajah, `nominatim`
+             *     untuk hasil pencarian. Kosong untuk pin yang ditaruh sendiri.
+             */
+            provider?: string | null;
+            /** @description ID di `provider`. Diisi berdua atau kosong berdua. */
+            provider_id?: string | null;
+            note?: string;
+        };
+        PlaceUpdate: {
+            version: number;
+            name?: string;
+            address?: string | null;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            note?: string;
+        };
+        Place: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            address: string | null;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            /**
+             * @description Asal datanya: `plantrip` untuk tempat di bagian Jelajah, `nominatim`
+             *     untuk hasil pencarian. Kosong untuk pin yang ditaruh sendiri.
+             */
+            provider: string | null;
+            /** @description ID di `provider`. Diisi berdua atau kosong berdua. */
+            provider_id: string | null;
+            note: string;
+            version: number;
+        };
+        PlaceResult: {
+            name: string;
+            address: string;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            provider: string;
+            provider_id: string;
+        };
         ItineraryItemCreate: {
             title: string;
+            /**
+             * Format: uuid
+             * @description Tempat yang sudah disimpan di trip ini. Boleh kosong.
+             */
+            place_id?: string | null;
             /**
              * Format: date
              * @description Kosong berarti belum dijadwalkan.
@@ -479,6 +610,11 @@ export interface components {
             version: number;
             title?: string;
             /**
+             * Format: uuid
+             * @description Tempat yang sudah disimpan di trip ini. Boleh kosong.
+             */
+            place_id?: string | null;
+            /**
              * Format: date
              * @description Kosong berarti belum dijadwalkan.
              */
@@ -499,6 +635,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string;
+            /**
+             * Format: uuid
+             * @description Tempat yang sudah disimpan di trip ini. Boleh kosong.
+             */
+            place_id: string | null;
             /**
              * Format: date
              * @description Kosong berarti belum dijadwalkan.
@@ -539,7 +680,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ErrorCode: "bad_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "version_conflict" | "poll_closed" | "file_too_large" | "validation_failed" | "rate_limited" | "not_configured";
+        ErrorCode: "bad_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "version_conflict" | "poll_closed" | "file_too_large" | "validation_failed" | "rate_limited" | "not_configured" | "service_unavailable";
     };
     responses: {
         /** @description JSON rusak */
@@ -596,6 +737,24 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Terlalu sering. Coba lagi sebentar lagi */
+        RateLimited: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Layanan luar yang dipakai fitur ini sedang tidak menjawab */
+        ServiceUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Fitur ini belum dipasang di server */
         NotConfigured: {
             headers: {
@@ -610,6 +769,7 @@ export interface components {
         TripId: string;
         InviteId: string;
         UserId: string;
+        PlaceId: string;
         ItemId: string;
     };
     requestBodies: never;
@@ -1091,6 +1251,155 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listPlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Urut waktu disimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createPlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceCreate"];
+            };
+        };
+        responses: {
+            /** @description Sudah tersimpan sebelumnya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"];
+                };
+            };
+            /** @description Tempat disimpan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    searchPlaces: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paling cocok di atas. Kosong kalau tidak ketemu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResult"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deletePlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                placeId: components["parameters"]["PlaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Terhapus */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: components["parameters"]["TripId"];
+                placeId: components["parameters"]["PlaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Tempat terbaru */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationFailed"];
         };
     };

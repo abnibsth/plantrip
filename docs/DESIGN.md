@@ -38,6 +38,8 @@ Nama diambil dari alam supaya gampang diingat.
 | `toska` | `#5CC4BF` | Hiasan alam: laut dangkal |
 | `pucuk` | `#A9D18E` | Hiasan alam: daun muda, daratan di peta ilustrasi |
 | `pasir` | `#F3E3C3` | Hiasan alam: pantai |
+| `bata` | `#D9694A` | Hiasan alam: balon udara, payung pantai |
+| `kayu` | `#7A5A3C` | Hiasan alam: perahu, batang pohon |
 | `tanah` | `#0F2F2A` | Padang rumput malam: kemah 19.30 dan footer |
 
 Tiga warna terakhir hanya untuk pemandangan dan ilustrasi, bukan untuk teks.
@@ -63,8 +65,8 @@ Hijau `tunas` hanya untuk satu aksi terpenting per layar. Jangan pakai oranye, t
 
 ## 3. Tipografi
 
-- **Judul:** Bricolage Grotesque, tebal 700 sampai 800.
-- **Teks dan UI:** Plus Jakarta Sans, tebal 400 sampai 700.
+- **Judul:** Baloo 2, tebal 700 sampai 800. Bulat dan ramah, supaya terasa liburan.
+- **Teks dan UI:** Nunito, tebal 400 sampai 800. `font-semibold` berarti 700 dan `font-bold` 800, karena Nunito tampak lebih tipis dari angkanya. Ujung hurufnya sama-sama bulat.
 
 Keduanya dimuat lewat `next/font`. Angka uang memakai `font-variant-numeric: tabular-nums`.
 
@@ -112,7 +114,7 @@ Ada keuntungan kedua yang tidak diduga. Karena `prefers-reduced-motion` jadi uru
 
 ### Elemen yang selalu ada
 
-**Header.** Transparan di atas hero, jadi `kabut` padat setelah digulir. Isi: logo PlanTrip, Jelajah, Cara kerja, Fitur, Masuk, dan tombol "Mulai rencanain".
+**Header.** Transparan di atas hero, jadi `kabut` padat setelah digulir. Isi: logo PlanTrip, Jelajah, Cara kerja, Fitur, Masuk, dan tombol "Mulai rencanain". Link ke bagian halaman, di header maupun di garis waktu, meluncur ke tujuannya dan tidak melompat, kecuali kalau pengunjung meminta gerak dikurangi.
 
 **Garis waktu.** Di tepi kiri pada layar 1024px ke atas. Garis vertikal dengan enam titik, satu per bagian, dan jam yang berubah sesuai scroll. Tiap titik adalah link ke bagiannya. Di layar lebih kecil, sembunyikan dan tampilkan jam di atas judul tiap bagian.
 
@@ -154,18 +156,21 @@ H1 adalah kalimat di atas, bukan nama tempat.
 
 ### 06.30 · Jelajah
 
-> **H2:** Dari laut ke gunung, berangkat dari Jakarta atau Bandung.
+> **H2:** Dari laut ke gunung, dari Sumatera sampai Papua.
 >
-> Makin ke kanan makin tinggi. Klik tempatnya buat lihat ceritanya, letaknya di Google Maps, dan langsung bikin trip ke sana.
+> Pilih daerahnya, terus geser. Makin ke kanan makin tinggi. Klik tempatnya buat lihat ceritanya, letaknya di Google Maps, dan langsung simpan ke trip kamu.
 
-Visual: tempat wisata alam berdiri di satu panorama yang bisa digeser, satu panorama per kota asal. Jakarta punya 33 tempat, dari Kepulauan Seribu sampai puncak Gunung Gede. Bandung punya 23, dari Sanghyang Kenit sampai Gunung Papandayan. Tanah di bawah tiap tempat digambar dari ketinggian aslinya. Ada saringan jenis, tombol "Pilihin dong", dan tiga tampilan: Panorama, Peta, dan Daftar. Datanya di `tempat.ts` (Jakarta) dan `bandung.ts` di `frontend/src/features/jelajah/`; daftar kotanya di `kota.ts`.
+Visual: tempat wisata alam berdiri di satu panorama yang bisa digeser, satu panorama per daerah. Ada 16 daerah dan 176 tempat. Tanah di bawah tiap tempat digambar dari ketinggian aslinya. Ada saringan jenis, tombol "Pilihin dong", dan tiga tampilan: Panorama, Peta, dan Daftar. Datanya di `frontend/src/features/jelajah/`: `tempat.ts` (Jakarta), `bandung.ts`, dan satu file per daerah di `daerah/`. Daftar daerahnya, beserta zona waktunya, di `kota.ts`.
 
-- Jarak dihitung dari patokan tiap kota: Monas untuk Jakarta, Gedung Sate untuk Bandung. Saringan hanya menawarkan jenis yang ada di kota itu, jadi Bandung tidak punya "Laut".
-- **Peta** memakai MapLibre dan OpenFreeMap. Librarynya baru dimuat setelah tombol Peta ditekan.
-- **Galeri** di kartu detail: sampai empat foto per tempat, dipilih lewat gambar kecil di bawahnya. Datanya di `galeri.ts`. Kreditnya mengikuti foto yang sedang tampil.
-- **Google Maps** disematkan di kartu detail, dan baru dihubungi setelah pengunjung memintanya. Foto, rating, dan ulasan Google tidak disalin, karena syaratnya melarang. Satu-satunya pengecualian, atas permintaan pemilik proyek: jumlah ulasan tiga tempat di bagian 08.00, ditulis dengan tangan.
+- Jarak dihitung dari patokan tiap daerah, misalnya Monas untuk Jakarta dan Bandara Ngurah Rai untuk Bali. Saringan hanya menawarkan jenis yang ada di daerah itu, jadi Bandung tidak punya "Laut".
+- **Gerak** di panorama: sinar matahari berputar, awan, burung, balon udara, dan asap gunung di langit; ombak dan perahu di laut; pohon, payung pantai, dan air terjun di samping pin sesuai jenis tempatnya. Pin tumbuh dari tanah satu per satu saat pertama terlihat dan setiap ganti daerah atau saringan. Gunung jauh bergeser lebih pelan saat panorama digeser. Semuanya CSS dan berhenti kalau pengunjung meminta gerak dikurangi. Gambarnya di `suasana.tsx`, dibuat di server supaya tidak menambah JavaScript.
+- **Semua daerah** menampilkan seluruh tempat sekaligus. Panoramanya hanya menggambar pin yang dekat dengan layar, dan daftarnya dikelompokkan per daerah di kotak yang bisa digulir sendiri.
+- **Peta** memakai MapLibre dan OpenFreeMap. Librarynya baru dimuat setelah tombol Peta ditekan. Tiap pin berupa foto bulat dengan cincin warna sesuai jenis tempatnya. Pin yang bertumpuk digabung dengan angka, dan mengekliknya memperbesar peta. Tempat yang dipilih selalu tampil.
+- **Kartu detail**: foto besar yang pelan-pelan mendekat, cerita, jarak sebagai garis yang ditempuh sebuah titik, ketinggian sebagai bendera di gunung (penuh = Rinjani, 3.726 m), lalu "Dekat dari sini" berisi empat tempat terdekat di daerah yang dipilih.
+- **Galeri**: sampai empat foto per tempat, dipilih lewat cetakan kecil di atas foto. Datanya di `galeri.ts`. Kreditnya mengikuti foto yang sedang tampil.
+- **Google Maps** disematkan di kartu detail, dan baru dihubungi setelah pengunjung memintanya. Foto, rating, dan ulasan Google tidak disalin, karena syaratnya melarang. Satu-satunya pengecualian, atas permintaan pemilik proyek: jumlah ulasan di bagian 08.00, serta rating dan jumlah ulasan di bagian 11.30. Angkanya dibaca dan ditulis dengan tangan, dan selalu tampil bersama tanggal ceknya.
 - Setiap tempat wajib punya foto berlisensi bebas yang sudah dilihat dan benar lokasinya, plus kreditnya.
-- "Bikin trip ke sini" membuka form trip baru yang sudah terisi, lewat halaman masuk kalau perlu.
+- "Simpan ke trip" menanyakan mau disimpan ke trip yang mana. Yang belum punya trip langsung dapat form trip baru yang sudah terisi. Lewat halaman masuk kalau perlu.
 
 `frontend/scripts/check-jelajah.mjs` menjalani semuanya di 375px dan 1440px.
 
@@ -188,24 +193,25 @@ Visual: tiga pulau 3D di satu laut, yang **bisa dipilih pengunjung**. Foto tempa
 
 Isinya Kebun Raya Bogor, Candi Prambanan, dan Tanah Lot: kebun, candi, dan pantai dengan ulasan Google Maps terbanyak dari 27 tempat yang dicek 25 Des 2026 (`docs/CREDITS.md`). Jumlah ulasannya tertulis di pulau, dibulatkan ke bawah ("111 ribu+"), dengan tanggal cek dan link ke Google Maps. Angkanya disalin dengan tangan, jadi perlu dicek ulang berkala. Suara awalnya mengikuti urutan yang sama, jadi pulau tertinggi adalah yang paling banyak diulas.
 
-Bagian 11.30 memakai contoh sendiri di Nusa Penida, karena peta gambarnya memang pulau itu.
-
 ### 11.30 · Susun rute
 
-> **H2:** Dari daftar tempat jadi rencana harian.
+> **H2:** Mau liburan ke mana? Semuanya ada di peta.
 >
-> Geser petanya sampai ke ujung Indonesia, lalu klik tempatnya buat lihat detailnya.
+> Klik fotonya buat lihat tempatnya. Kalau bingung, mulai dari yang paling ramai atau yang ratingnya paling tinggi.
 
 Suasana: pesisir siang hari yang terang.
 
-Visual: itinerary satu hari di kiri, peta Nusa Penida di kanan, dengan garis pantai, jalan, dan letak tempat yang sebenarnya. Garis di peta tergambar mengikuti scroll dan menyentuh pin satu per satu. Pin yang tersentuh menyorot item di daftar. Ada dua peta di bingkai yang sama:
+Visual: peta seluruh Indonesia di kanan dengan foto tempat wisatanya, dan daftar peringkat di kiri. Keduanya berada di satu lembar `awan` di atas foto teluk. Di HP urutannya peta, kartu tempat, lalu daftar.
 
-- **Peta gambar** (SVG dari data OpenStreetMap, dibuat `frontend/scripts/buat-peta.mjs`) tampil lebih dulu, dan tetap dipakai di perangkat tanpa WebGL2.
-- **Peta asli** (MapLibre dan OpenFreeMap, `peta-rute.tsx`) menutupinya setelah pengunjung berhenti di bagian ini sekitar 0,7 detik. Bisa digeser dan diperbesar, dengan tombol "Indonesia" dan "Rute hari ini". Dari jauh terlihat tujuan di seluruh Indonesia dan tempat-tempat bagian Jelajah yang dikelompokkan. Klik pin menampilkan detailnya. Penandanya foto bundar tempatnya, seperti foto profil; warna cincinnya menurut jenis tempat (laut, danau, air terjun, hutan, gunung). Kelompok memakai foto salah satu isinya dan lencana jumlah. Fotonya baru diunduh saat penandanya terlihat (`potret-peta.ts`).
+- **Daftar** punya tiga tab: "Ulasan terbanyak" (terbuka lebih dulu), "Rating tertinggi", dan "Contoh rute". Dua yang pertama berisi enam tempat dari bagian Jelajah; juaranya tampil dengan foto lebar. "Rating tertinggi" hanya menghitung tempat dengan minimal 1.000 ulasan. Urutannya dihitung di `peringkat.ts` dari angka di `ulasan.ts`.
+- Angkanya disalin dengan tangan dari Google Maps, jadi tanggal ceknya wajib tertulis di bawah daftar dan perlu dicek ulang berkala. Sebut "wisata alam": Prambanan, Borobudur, dan Tanah Lot ulasannya juga banyak, tapi tidak ada di Jelajah.
+- **Contoh rute** adalah satu hari di Nusa Penida, dengan pin bernomor dan garis urutan kunjungan.
+- **Peta pertama** (`peta-awal.tsx`) dibuat di server: gambar `indonesia.svg` dari `frontend/scripts/buat-peta.mjs` dengan foto-foto di atasnya. Jadi petanya langsung ada, dan tetap tampil di perangkat tanpa WebGL2.
+- **Peta asli** (MapLibre dan OpenFreeMap, `peta-tujuan.tsx`) terbuka di tampilan yang sama persis dan menggantikannya setelah pengunjung berhenti di bagian ini sekitar 0,7 detik. Bisa digeser dan diperbesar, dengan tombol "Seluruh Indonesia" untuk kembali. Pinnya sama dengan peta bagian Jelajah (`pin-kelompok.ts`), dan tempat yang lebih terkenal tampil di depan kelompoknya.
+- **Kartu tempat** menampilkan foto, rating, cerita, "Simpan ke trip", link Google Maps, dan kredit foto, tepat di bawah peta. Di HP, memilih dari daftar membawa layar kembali ke petanya.
+- Warna laut dan daratan peta memakai token kita, dan nama tempat di peta selalu berhuruf Latin (`lib/peta-dasar.ts`).
 
-Library petanya di luar anggaran 180 KB, karena tidak diunduh oleh pengunjung yang hanya lewat. `frontend/scripts/check-rute.mjs` memeriksa itu.
-
- Tempat wisata lain ikut ditandai, dan tiap tempat punya foto berlisensi bebas beserta kreditnya, serta link ke Google Maps. Atribusi OpenStreetMap wajib tampil. Keduanya berada di satu lembar `awan` di atas foto teluk.
+Library petanya di luar anggaran 180 KB, karena tidak diunduh oleh pengunjung yang hanya lewat. `frontend/scripts/check-rute.mjs` memeriksa itu dan isi bagian ini di 375px dan 1440px.
 
 ### 15.00 · Bagi biaya
 
@@ -276,13 +282,16 @@ Aplikasi lebih tenang dari landing page: latar `kabut`, kartu `awan`, foto hanya
 | Beranda | Halaman pertama setelah masuk. Sampul trip terdekat selebar layar dengan bukit di depannya dan sapaan di panel `rimba`. Di bawahnya agenda berikutnya, persiapan, kalender, perkiraan biaya, tiga trip lain, dan ide tujuan yang mengisi form trip baru |
 | Daftar trip | Semua trip: kartu bersampul, hitung mundur, avatar anggota, saringan |
 | Ringkasan trip | Sampul, agenda berikutnya, persiapan, biaya per kategori, siapa saja yang ikut |
-| Itinerary | Daftar per hari di kiri, peta menetap di kanan |
+| Itinerary | Daftar per hari di kiri, peta menetap di kanan mulai lebar 1280px. Di bawah itu bergantian lewat tombol Daftar dan Peta. Saringan hari berlaku untuk keduanya |
+| Tempat | Kartu berfoto untuk tiap tempat yang disimpan, hari jadwalnya, dan catatan. Fotonya hanya untuk tempat dari Jelajah, beserta kreditnya; tempat lain memakai latar polos. Dialog tambah berisi usulan di sekitar tujuan, pencarian, dan jalan ke taruh pin manual. Tiap kartu punya "Lihat di peta" |
 | Voting | Kartu tempat besar, jumlah suara, siapa yang memilih |
 | Biaya | Target, perkiraan, terpakai, lalu saldo dan saran pembayaran |
 | Checklist | Tab Bersama dan Pribadi |
 | Dokumen | Daftar file, dikelompokkan per hari |
 
 Navigasi utama (Beranda, Trip saya, Halaman depan) ada di header; di HP jadi bar bawah. Di landing page, tombol masuk berubah jadi "Ke beranda" untuk yang sudah masuk. Di dalam trip: sidebar di desktop, bar bawah berisi maksimal 5 menu di HP. Di HP, itinerary dan peta memakai tombol pengalih.
+
+**Peta trip.** Nomor pin berurutan sepanjang trip dan tidak mulai lagi dari 1 tiap hari, jadi nomor 5 di daftar sama dengan pin 5 di peta, juga saat hanya satu hari yang tampil. Satu tempat punya satu pin; kalau didatangi lebih dari sekali, nomornya diberi tanda `+` dan kartunya menyebut semua kunjungan. Tempat yang belum masuk jadwal tampil tanpa nomor. Tiap hari punya garis putus-putusnya sendiri, dengan keterangan bahwa itu urutan kunjungan, bukan rute jalan. Seluruh baris kegiatan bisa diklik untuk menunjukkan pinnya, dan klik pin menyorot barisnya. Pin manual ditaruh dengan menggeser peta di bawah pin yang diam di tengah, supaya bisa tepat di HP dan bisa memakai tombol panah. Daftar kegiatan dan halaman Tempat adalah alternatif petanya untuk pengguna screen reader.
 
 Teks di samping sampul selalu berada di atas blok `rimba` atau `awan`, tidak pernah langsung di atas foto, karena pemilik trip bebas memilih sampulnya.
 

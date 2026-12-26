@@ -15,7 +15,8 @@ const TEPI = 0.6;
 /** Where sea level sits, and how far above it the highest ground reaches. */
 const LAUT = 84;
 const NAIK = 40;
-const TERTINGGI = 3000;
+/** Rinjani, the highest place in the set. */
+const TERTINGGI = 3726;
 
 export interface Titik {
   x: number;

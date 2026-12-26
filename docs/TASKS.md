@@ -16,9 +16,9 @@ Kerjakan dari atas ke bawah. Satu nomor kira-kira satu sesi Claude Code dan satu
 
 - [x] **1.1** Landing page: struktur, semua teks, dan hero berlapis dengan gunung SVG sementara.
 - [x] **1.2** Landing page: garis waktu, warna langit, voting yang bisa diklik, peta SVG, dan struk patungan.
-  - Bagian 06.30 "Jelajah": 33 tempat wisata alam di sekitar Jakarta dan 23 di sekitar Bandung. Kota lain menyusul lewat `kota.ts` dan satu file data. Tiap tempat punya galeri foto kalau ada foto berlisensi bebasnya.
+  - Bagian 06.30 "Jelajah": 176 tempat wisata alam di 16 daerah, dari Sumatera sampai Papua, dalam panorama yang bergerak. Daerah lain tinggal ditambah lewat `kota.ts` dan satu file di `daerah/`. Tiap tempat punya galeri foto kalau ada foto berlisensi bebasnya.
   - Bagian 08.00 "Pilih tempat" jadi 3D: tiga pulau yang naik sesuai jumlah suara. Jumlah ulasan Google Maps-nya disalin dengan tangan (25 Des 2026), jadi perlu dicek ulang berkala.
-  - Bagian 11.30 "Susun rute" punya peta asli yang bisa digeser ke seluruh Indonesia, dengan foto tiap tempat sebagai penandanya.
+  - Bagian 11.30 "Susun rute" langsung menampilkan peta seluruh Indonesia dengan foto tiap tempat, dan daftar wisata alam dengan ulasan terbanyak dan rating tertinggi di sebelahnya.
   - Hero dan semua bagian bergerak 3D mengikuti scroll, tanpa JavaScript tambahan. Ikon tab memakai logo PlanTrip (`icon.svg`, `favicon.ico`, `apple-icon.png`).
   - Bagian 15.00 sampai 19.30 jadi adegan yang bisa dimainkan: bagi koin di meja, isi tas, dan kemah malam.
 - [x] **1.3** Landing page: foto asli, versi HP, `prefers-reduced-motion`, dan cek performa.
@@ -32,11 +32,13 @@ Kerjakan dari atas ke bawah. Satu nomor kira-kira satu sesi Claude Code dan satu
   - Halaman pertama setelah masuk adalah `/beranda`; `/trips` hanya daftar semua trip.
 - [x] **1.6** Link undangan, bergabung, dan pengaturan anggota.
 - [x] **1.7** Itinerary: tambah, ubah, hapus.
-  - Item belum bisa dikaitkan ke tempat. Tabel `places` sudah ada, endpoint-nya tugas 1.9.
   - `frontend/scripts/check-trip.mjs` menjalani alur 1.5 sampai 1.7 dengan dua akun di browser. Sama seperti `check-masuk.mjs`, butuh `make dev`.
 - [ ] **1.8** Itinerary: geser urutan dan pindah hari, termasuk dengan keyboard.
-- [ ] **1.9** Cari dan simpan tempat.
-- [ ] **1.10** Peta yang tersambung dengan itinerary.
+- [x] **1.9** Cari dan simpan tempat.
+  - Dikerjakan sebelum 1.8, karena peta di 1.10 butuh datanya.
+- [x] **1.10** Peta yang tersambung dengan itinerary, termasuk taruh pin manual.
+  - Petanya bagian dari halaman Itinerary, bukan menu sendiri. `/itinerary?peta=<id tempat>` membuka peta di satu tempat, dan `?peta=baru` langsung menaruh pin.
+  - `frontend/scripts/check-peta-trip.mjs` menjalaninya di 375px dan 1440px. Butuh `make dev` dan internet.
 - [ ] **1.11** Test E2E alur MVP.
 
 **Selesai kalau:** dua akun bisa menyusun itinerary yang sama dan melihat hasilnya setelah memuat ulang.

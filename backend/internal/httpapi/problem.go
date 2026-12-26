@@ -8,11 +8,12 @@ import (
 
 	"plantrip/backend/internal/httpapi/apigen"
 	"plantrip/backend/internal/itinerary"
+	"plantrip/backend/internal/place"
 	"plantrip/backend/internal/store"
 	"plantrip/backend/internal/trip"
 )
 
-// problem is an error answer that fits any trip or itinerary operation.
+// problem is an error answer that fits any operation inside a trip.
 //
 // The generated code has one response type per operation and status, which would
 // mean some fifty near-identical literals. One type implementing the generated
@@ -63,6 +64,16 @@ func (p problem) VisitUpdateItineraryItemResponse(w http.ResponseWriter) error {
 
 func (p problem) VisitDeleteItineraryItemResponse(w http.ResponseWriter) error { return p.write(w) }
 
+func (p problem) VisitListPlacesResponse(w http.ResponseWriter) error { return p.write(w) }
+
+func (p problem) VisitCreatePlaceResponse(w http.ResponseWriter) error { return p.write(w) }
+
+func (p problem) VisitSearchPlacesResponse(w http.ResponseWriter) error { return p.write(w) }
+
+func (p problem) VisitUpdatePlaceResponse(w http.ResponseWriter) error { return p.write(w) }
+
+func (p problem) VisitDeletePlaceResponse(w http.ResponseWriter) error { return p.write(w) }
+
 func newProblem(status int, code apigen.ErrorCode, message string) problem {
 	return problem{status: status, body: errorBody(code, message)}
 }
@@ -81,6 +92,10 @@ func problemFor(err error) (problem, error) {
 		return newProblem(http.StatusNotFound, "not_found", "Tidak ketemu, atau kamu bukan anggotanya."), nil
 	case errors.Is(err, trip.ErrForbidden):
 		return newProblem(http.StatusForbidden, "forbidden", "Peran kamu di trip ini belum bisa melakukan itu."), nil
+	case errors.Is(err, place.ErrBusy):
+		return newProblem(http.StatusTooManyRequests, "rate_limited", "Pencariannya lagi ramai. Coba lagi sebentar lagi."), nil
+	case errors.Is(err, place.ErrUnavailable):
+		return newProblem(http.StatusServiceUnavailable, "service_unavailable", "Pencarian lagi nggak bisa dipakai. Coba lagi nanti."), nil
 	case errors.As(err, &invalid):
 		message := invalid.Message
 		if message == "" {
@@ -112,6 +127,8 @@ func currentBody(v any) (map[string]any, error) {
 		v = toAPITrip(t)
 	case store.ItineraryItem:
 		v = toAPIItem(t)
+	case store.Place:
+		v = toAPIPlace(t)
 	}
 	raw, err := json.Marshal(v)
 	if err != nil {
@@ -125,6 +142,7 @@ func currentBody(v any) (map[string]any, error) {
 type Services struct {
 	Trips     *trip.Service
 	Itinerary *itinerary.Service
+	Places    *place.Service
 }
 
 // signedIn runs fn for the signed-in person and maps whatever goes wrong. ok is

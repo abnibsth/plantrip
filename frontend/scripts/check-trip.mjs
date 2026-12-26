@@ -55,7 +55,8 @@ async function ukur(page, nama) {
     await page.waitForTimeout(250);
     const hasil = await page.evaluate(() => {
       const kecil = [...document.querySelectorAll("main a, main button, main select, main input, nav a, dialog button")]
-        .filter((el) => !el.closest(".sr-only") && !el.classList.contains("sr-only"))
+        // The credit on the map is the library's own line of text.
+        .filter((el) => !el.closest(".sr-only, .maplibregl-ctrl-attrib") && !el.classList.contains("sr-only"))
         .map((el) => [el, el.getBoundingClientRect()])
         .filter(([, r]) => r.width > 0 && r.height > 0 && r.height < 43.5)
         .map(([el, r]) => `${(el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 30)} ${Math.round(r.height)}px`);
@@ -133,6 +134,75 @@ try {
   periksa((await rani.locator("#hari-1").innerText()).includes("Rp500.000"), "total biaya per hari benar");
   await ukur(rani, "itinerary");
 
+  // --- Places ---------------------------------------------------------------
+  await rani.goto(`${alamat}/tempat`);
+  periksa(await terlihat(rani, "Belum ada tempat"), "halaman tempat menjelaskan keadaan kosong");
+  await ukur(rani, "tempat-kosong");
+  await rani.getByRole("button", { name: "Usulin yang pertama" }).click();
+  const cari = rani.getByRole("dialog");
+  await cari.getByText("Mungkin cocok buat trip ini").waitFor();
+  periksa((await cari.getByRole("button", { name: /^Simpan / }).count()) === 6, "ada enam usulan dekat Bandung");
+  await ukur(rani, "form-tempat");
+  await cari.getByLabel("Cari tempat").fill("kawah putih");
+  await cari.getByRole("button", { name: "Simpan Kawah Putih" }).click();
+  periksa(await cari.getByText("Tersimpan").waitFor().then(() => true, () => false), "tempat dari Jelajah tersimpan");
+  // The provider is only asked for real by hand: a check must not lean on it.
+  let ditanya = 0;
+  await rani.route("**/places/search?*", (route) => {
+    ditanya++;
+    const q = new URL(route.request().url()).searchParams.get("q");
+    if (q === "gagal terus") {
+      return route.fulfill({ status: 503, json: { error: { code: "service_unavailable", message: "Pencarian lagi nggak bisa dipakai. Coba lagi nanti." } } });
+    }
+    const isi = q === "hotel uji" ? [{ name: "Hotel Uji", address: "Jalan Braga, Bandung", lat: -6.917, lng: 107.609, provider: "nominatim", provider_id: "node/1" }] : [];
+    return route.fulfill({ json: isi });
+  });
+  const kotak = cari.getByLabel("Cari tempat");
+  await kotak.pressSequentially("xx");
+  await kotak.fill("nggak ada");
+  await rani.waitForTimeout(400);
+  periksa(ditanya === 0, "mengetik saja tidak memanggil pencarian luar");
+  await kotak.press("Enter");
+  periksa(await cari.getByText(/nggak ketemu/).waitFor().then(() => true, () => false), "pencarian tanpa hasil dijelaskan");
+  await kotak.fill("gagal terus");
+  await kotak.press("Enter");
+  periksa(await cari.getByText(/Pencarian lagi nggak bisa dipakai/).waitFor().then(() => true, () => false), "pencarian gagal dijelaskan");
+  await kotak.fill("hotel uji");
+  await kotak.press("Enter");
+  await cari.getByRole("button", { name: "Simpan Hotel Uji" }).click();
+  await cari.getByText("Tersimpan").waitFor();
+  periksa(ditanya === 3, `menyimpan tidak mengulang pencarian (ditanya ${ditanya} kali)`);
+  await cari.getByRole("button", { name: "Selesai" }).click();
+
+  await rani.getByRole("button", { name: "Masukkan Kawah Putih ke jadwal" }).click();
+  const jadwal = rani.getByRole("dialog");
+  periksa((await jadwal.getByLabel("Mau ngapain").inputValue()) === "Kawah Putih", "nama tempat jadi judul kegiatan");
+  await jadwal.getByLabel("Hari", { exact: true }).selectOption(hari(13));
+  await jadwal.getByRole("button", { name: "Tambah", exact: true }).click();
+  await jadwal.waitFor({ state: "detached" });
+  periksa(await rani.getByRole("link", { name: "Hari 2" }).waitFor().then(() => true, () => false), "kartu tempat menyebut harinya");
+  periksa(await terlihat(rani, "2 tempat disimpan, 1 sudah masuk jadwal."), "ringkasan tempat benar");
+  await rani.getByRole("button", { name: "Ubah Kawah Putih" }).click();
+  await rani.getByRole("dialog").getByLabel("Catatan").fill("Datang sebelum jam 7");
+  await rani.getByRole("dialog").getByRole("button", { name: "Simpan perubahan" }).click();
+  periksa(await terlihat(rani, "Datang sebelum jam 7"), "catatan tempat tersimpan");
+  await ukur(rani, "tempat");
+  await rani.goto(`${alamat}/itinerary`);
+  periksa(
+    await rani.locator("#hari-2").getByRole("link", { name: /Google Maps.*Kawah Putih/ }).waitFor().then(() => true, () => false),
+    "kegiatan menunjukkan tempatnya",
+  );
+  await ukur(rani, "itinerary-tempat");
+  await rani.getByRole("button", { name: "Ubah Angklung" }).click();
+  await rani.getByRole("dialog").getByLabel("Tempat").selectOption({ label: "Hotel Uji" });
+  await rani.getByRole("dialog").getByRole("button", { name: "Simpan perubahan" }).click();
+  await rani.getByRole("dialog").waitFor({ state: "detached" });
+  await rani.goto(`${alamat}/tempat`);
+  await rani.getByRole("button", { name: "Hapus Hotel Uji" }).click();
+  await rani.getByRole("dialog").getByRole("button", { name: "Hapus" }).click();
+  await rani.getByRole("dialog").waitFor({ state: "detached" });
+  periksa((await rani.getByRole("heading", { name: "Hotel Uji" }).count()) === 0, "tempat terhapus");
+
   // --- Invite: the second person is signed out when opening the link ---------
   await rani.goto(`${alamat}/anggota`);
   await rani.getByRole("button", { name: "Bikin link" }).click();
@@ -207,14 +277,27 @@ try {
     await rani.waitForURL(/\/beranda$/);
   }
   await rani.goto(`${BASE}/#jelajah`);
-  await rani.locator("#jelajah").getByRole("link", { name: "Bikin trip ke sini" }).click();
+  await rani.locator("#jelajah").getByRole("link", { name: "Simpan ke trip" }).click();
   await rani.waitForURL(/\/beranda\?ke=pulau-pari$/);
+  const pilih = rani.getByRole("dialog", { name: "Simpan Pulau Pari" });
+  await pilih.getByRole("button", { name: /Bandung 3 Hari/ }).waitFor();
+  await ukur(rani, "form-pilih-trip");
+  await pilih.getByRole("button", { name: "Bikin trip baru" }).click();
   periksa(
     (await rani.getByRole("dialog").getByLabel("Tujuan").inputValue()) === "Pulau Pari, Kepulauan Seribu, Jakarta",
     "tempat dari landing langsung mengisi form trip",
   );
   await rani.getByRole("dialog").getByRole("button", { name: "Batal" }).click();
   await rani.waitForURL(/\/beranda$/);
+  await rani.goto(`${BASE}/beranda?ke=pulau-pari`);
+  await rani.getByRole("dialog").getByRole("button", { name: /Bandung 3 Hari/ }).click();
+  await rani.waitForURL(`${alamat}/tempat`);
+  periksa(await rani.getByRole("heading", { name: "Pulau Pari" }).waitFor().then(() => true, () => false), "tempat dari landing masuk ke trip yang ada");
+  // The page left behind must not keep its dialog open over this one.
+  periksa(
+    await rani.getByRole("button", { name: "Tambah tempat" }).click({ trial: true, timeout: 3000 }).then(() => true, () => false),
+    "halaman baru bisa diklik setelah dialog pilih trip",
+  );
   await rani.setViewportSize({ width: 1440, height: 900 });
   await rani.goto(`${BASE}/trips`);
   await rani.getByRole("link", { name: /Bandung 3 Hari/ }).waitFor();
@@ -230,7 +313,10 @@ try {
   ]);
   await budi.goto(`${alamat}/itinerary`);
   await budi.getByText("Kebun teh pagi-pagi").waitFor();
-  periksa((await budi.getByRole("button", { name: /Tambah|Ubah|Hapus/ }).count()) === 0, "viewer tidak punya tombol ubah");
+  periksa((await budi.getByRole("button", { name: /Tambah|Ubah|Hapus|Cari tempat|Taruh pin/ }).count()) === 0, "viewer tidak punya tombol ubah");
+  await budi.goto(`${alamat}/tempat`);
+  await budi.getByRole("heading", { name: "Pulau Pari" }).waitFor();
+  periksa((await budi.getByRole("button", { name: /Tambah|Ubah|Hapus|Masukkan/ }).count()) === 0, "viewer tidak bisa mengubah tempat");
   await budi.goto(`${alamat}/anggota`);
   await budi.getByRole("button", { name: "Keluar dari trip" }).click();
   await budi.getByRole("dialog").getByRole("button", { name: "Keluar dari trip" }).click();
@@ -241,6 +327,19 @@ try {
   await ukur(budi, "ditolak");
   await budi.goto(`${BASE}/undangan/bukan-token`);
   periksa(await terlihat(budi, "Undangannya nggak berlaku"), "link palsu dijelaskan");
+
+  // --- A new trip that starts from a place ------------------------------------
+  // Budi has no trips left, so there is nothing to choose from.
+  await budi.goto(`${BASE}/beranda?ke=kawah-ijen`);
+  const baru = budi.getByRole("dialog");
+  await baru.getByLabel("Mulai").fill(hari(30));
+  await baru.getByRole("button", { name: "Bikin trip" }).click();
+  await budi.waitForURL(/\/trips\/[0-9a-f-]{36}\/tempat$/);
+  periksa(await budi.getByRole("heading", { name: "Kawah Ijen" }).waitFor().then(() => true, () => false), "trip baru langsung berisi tempatnya");
+  await budi.goto(budi.url().replace(/tempat$/, "pengaturan"));
+  await budi.getByRole("button", { name: "Hapus trip" }).click();
+  await budi.getByRole("button", { name: "Hapus permanen" }).click();
+  await budi.waitForURL(/\/trips$/);
 
   // --- Delete -----------------------------------------------------------------
   await rani.goto(`${alamat}/pengaturan`);

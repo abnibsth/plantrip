@@ -17,6 +17,7 @@ import (
 	"plantrip/backend/internal/config"
 	"plantrip/backend/internal/httpapi"
 	"plantrip/backend/internal/itinerary"
+	"plantrip/backend/internal/place"
 	"plantrip/backend/internal/store"
 	"plantrip/backend/internal/testdb"
 	"plantrip/backend/internal/trip"
@@ -43,7 +44,7 @@ func newApp(t *testing.T) app {
 	srv := httpapi.New(
 		config.Config{AppEnv: config.EnvDevelopment, AppURL: webOrigin},
 		slog.New(slog.NewTextHandler(io.Discard, nil)), authSvc,
-		httpapi.Services{Trips: trip.New(pool), Itinerary: itinerary.New(pool)},
+		httpapi.Services{Trips: trip.New(pool), Itinerary: itinerary.New(pool), Places: place.New(pool, fakeSearch{})},
 	)
 	return app{t: t, srv: srv, pool: pool}
 }
@@ -158,6 +159,11 @@ func TestAccess(t *testing.T) {
 		{"add item", "POST", "/itinerary", `{"title":"Makan"}`, 201, 201, 403},
 		{"edit item", "PATCH", "/itinerary/{item}", `{"version":1,"title":"Makan"}`, 200, 200, 403},
 		{"delete item", "DELETE", "/itinerary/{item}", "", 204, 204, 403},
+		{"list places", "GET", "/places", "", 200, 200, 200},
+		{"search places", "GET", "/places/search?q=dago", "", 200, 200, 403},
+		{"save place", "POST", "/places", dago, 201, 201, 403},
+		{"edit place", "PATCH", "/places/{place}", `{"version":1,"name":"Dago"}`, 200, 200, 403},
+		{"delete place", "DELETE", "/places/{place}", "", 204, 204, 403},
 	}
 
 	other := a.person("lain")
@@ -186,8 +192,9 @@ func TestAccess(t *testing.T) {
 				a.must(204, former, "DELETE", "/trips/"+id+"/members/"+former.id, "")
 				invite := a.must(201, owner, "POST", "/trips/"+id+"/invites", `{"role":"viewer"}`)["id"].(string)
 				item := a.item(owner, id, `{"title":"Kawah Putih"}`)
+				saved := a.must(201, owner, "POST", "/trips/"+id+"/places", `{"name":"Kawah Putih","lat":-7.1,"lng":107.4}`)["id"].(string)
 
-				fill := strings.NewReplacer("{invite}", invite, "{other}", other.id, "{item}", item)
+				fill := strings.NewReplacer("{place}", saved, "{invite}", invite, "{other}", other.id, "{item}", item)
 				got, body := a.call(who.who, c.method, "/trips/"+id+fill.Replace(c.path), fill.Replace(c.body))
 				if got != who.want {
 					t.Errorf("status = %d, want %d: %v", got, who.want, body)
@@ -207,7 +214,12 @@ func TestChildrenOfAnotherTripAreNotFound(t *testing.T) {
 	item := a.item(budi, theirs, `{"title":"Rahasia"}`)
 	invite := a.must(201, budi, "POST", "/trips/"+theirs+"/invites", `{"role":"viewer"}`)["id"].(string)
 
+	saved := a.must(201, budi, "POST", "/trips/"+theirs+"/places", dago)["id"].(string)
+	ours := a.item(rani, mine, `{"title":"Punyaku"}`)
+
 	for _, c := range [][3]string{
+		{"PATCH", "/places/" + saved, `{"version":1,"name":"Diambil"}`},
+		{"DELETE", "/places/" + saved, ""},
 		{"PATCH", "/itinerary/" + item, `{"version":1,"title":"Diambil"}`},
 		{"DELETE", "/itinerary/" + item, ""},
 		{"DELETE", "/invites/" + invite, ""},
@@ -218,6 +230,9 @@ func TestChildrenOfAnotherTripAreNotFound(t *testing.T) {
 			t.Errorf("%s %s = %d, want 404: %v", c[0], c[1], got, body)
 		}
 	}
+	// Nor can an item point at a place in somebody else's trip.
+	a.must(422, rani, "POST", "/trips/"+mine+"/itinerary", `{"title":"X","place_id":"`+saved+`"}`)
+	a.must(422, rani, "PATCH", "/trips/"+mine+"/itinerary/"+ours, `{"version":1,"place_id":"`+saved+`"}`)
 	if got := a.plan(budi, theirs); got != "- Rahasia" {
 		t.Errorf("the other trip changed: %q", got)
 	}

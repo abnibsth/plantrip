@@ -1,21 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { Baloo_2, Nunito } from "next/font/google";
 
 import "./globals.css";
 
 // docs/DESIGN.md section 3. Loading only the weights the design uses keeps the
 // font payload small; the landing page has a 180 KB JavaScript budget.
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const judul = Baloo_2({
+  variable: "--font-judul",
   subsets: ["latin"],
   weight: ["700", "800"],
   display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const teks = Nunito({
+  variable: "--font-teks",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "700", "800"],
   display: "swap",
 });
 
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${bricolage.variable} ${jakarta.variable} h-full antialiased`}
+      className={`${judul.variable} ${teks.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

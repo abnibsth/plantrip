@@ -1,13 +1,17 @@
 "use client";
 
-import { LngLatBounds, type Map as Peta, Marker } from "maplibre-gl";
+import type { Map as Peta } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
-import { buatPeta, pin } from "@/lib/peta-dasar";
+import { buatPeta } from "@/lib/peta-dasar";
 
+import { batasDari, pasangPin } from "./pin-kelompok";
 import type { Tempat } from "./tempat";
 
-/** The same places on a real map that can be dragged and zoomed. */
+/**
+ * The same places on a real map that can be dragged and zoomed. Every pin is a
+ * photo; pins that would cover each other stand together as one, with a count.
+ */
 export default function PetaTempat({
   daftar,
   pilihan,
@@ -18,6 +22,7 @@ export default function PetaTempat({
   onPilih: (slug: string) => void;
 }) {
   const kotak = useRef<HTMLDivElement>(null);
+  const pin = useRef<ReturnType<typeof pasangPin>>(null);
   const [peta, setPeta] = useState<Peta | null>(null);
   const [gagal, setGagal] = useState(false);
 
@@ -37,25 +42,17 @@ export default function PetaTempat({
     };
   }, []);
 
-  // Markers are plain buttons, so they take focus and answer to Enter.
   useEffect(() => {
     if (!peta) return;
-    const penanda = daftar.map((t) => {
-      const el = pin(t.nama, () => onPilih(t.slug));
-      el.dataset.slug = t.slug;
-      return new Marker({ element: el, anchor: "bottom" }).setLngLat([t.lng, t.lat]).addTo(peta);
-    });
-    const batas = new LngLatBounds();
-    for (const t of daftar) batas.extend([t.lng, t.lat]);
-    peta.fitBounds(batas, { padding: 70, maxZoom: 11, animate: false });
-    return () => penanda.forEach((m) => m.remove());
+    peta.fitBounds(batasDari(daftar), { padding: kotak.current!.clientWidth < 640 ? 36 : 70, maxZoom: 11, animate: false });
+    const p = pasangPin(peta, daftar, onPilih);
+    pin.current = p;
+    return () => p.lepas();
   }, [peta, daftar, onPilih]);
 
   useEffect(() => {
     if (!peta) return;
-    for (const el of peta.getContainer().querySelectorAll<HTMLElement>(".pin-peta")) {
-      el.setAttribute("aria-pressed", String(el.dataset.slug === pilihan));
-    }
+    pin.current?.pilih(pilihan);
     const t = daftar.find((d) => d.slug === pilihan);
     // Only moves when the place is out of sight: the first view shows them all.
     if (t && !peta.getBounds().contains([t.lng, t.lat])) peta.easeTo({ center: [t.lng, t.lat] });
@@ -68,5 +65,5 @@ export default function PetaTempat({
       </p>
     );
   }
-  return <div ref={kotak} role="region" aria-label="Peta tempat wisata" className="h-[30rem] sm:h-[34rem]" />;
+  return <div ref={kotak} role="region" aria-label="Peta tempat wisata" className="h-[30rem] sm:h-[38rem]" />;
 }
